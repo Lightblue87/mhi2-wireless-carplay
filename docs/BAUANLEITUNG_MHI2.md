@@ -1,5 +1,7 @@
 # Bauanleitung Wireless CarPlay für MHI2 (MU1438, MHI2_ER_AUG22_K3346)
 
+> **Historischer Entwurf vom 25.12.2026.** Die Aussagen zu nicht gebauten oder nicht getesteten Teilen geben den damaligen Stand wieder. Für die aktuelle SD-Vorbereitung [PAKET_ERSTELLEN.md](PAKET_ERSTELLEN.md), für die Benutzung [SD_KARTE.md](SD_KARTE.md) lesen. Den aktuellen Gerätestand nennt die README.
+
 Stand: 25.12.2026, kurz nach Mitternacht. Gehört zu `MMI_Erkenntnisse.md`.
 
 ## Kurzfassung
@@ -112,7 +114,7 @@ Neu im Arbeitsbaum (im Patch enthalten, noch **nicht** gebaut, weil der Bau nur 
 - `wireless/receiver_bridge/dio_layout.h`: Feldabstände im CDIOManager als Namen. MHI2-Werte mit Belegen im Dateikopf (Empfänger +0x1b0, Anzeigegröße +0x2c4/+0x2c8/+0x2cc/+0x2d0, Warteobjekt +0x1d4 mit Merker +1 und Mutex +0x10, Eigenschaftsplatz +0x234/+0x238). `bridge.c`, `capture_probe.c`, `property_handoff.c` benutzen die Namen; ohne Schalter ergibt sich wieder der Originaltext (geprüft durch Rückersetzung).
 - `wireless/receiver_bridge/dio_symbols_mhi2.h` (erzeugt von `tools/dio_mhi2_signaturen.py`): eigene Signaturen für sieben Ankerstellen. `dio_symbols.h` benutzt sie unter `-DDIO_TARGET_MHI2_K3346`.
 - Neu gefunden: CDIOController::init = 0x1248a0 (einziger Aufrufer des CDIOManager-Konstruktors 0x142550; Objektgröße 0x350 statt 0x2f0; Rücksprungstellen nach new: 0x1248f8 und 0x124918).
-- Prüfung: `test_dio_symbols_mhi2.c` (Host) löst auf Mirkos dio_manager alle 25 Adressen der Gruppen A bis E wie erwartet auf ("BESTANDEN").
+- Prüfung: `test_dio_symbols_mhi2.c` (Host) löst auf dem untersuchten dio_manager alle 25 Adressen der Gruppen A bis E wie erwartet auf ("BESTANDEN").
 - Absichtlich offen: Gruppen F bis H (SI-Dienst, iAP2-Standort, Now Playing). Der Resolver bleibt auf MHI2 bei Stufe 9 stehen und meldet "ungültig"; die Brücke wird damit nicht aktiv. Dafür fehlt noch der Entwurf (MHI2 hat CSmartphoneLauncherService und iAP2 über PPS).
 - Nicht geprüft: ob die Eingriffe an den Ankerstellen auf MHI2 dieselben Register und Parameter vorfinden wie auf MHI2Q (z. B. Delegate-Tabelle, Eigenschaftsübergabe).
 
@@ -124,8 +126,8 @@ Neu im Arbeitsbaum (im Patch enthalten, noch **nicht** gebaut, weil der Bau nur 
   Unsicher: Dass Platz 15 die Benachrichtigung ist, schließe ich aus dem gleichen Thunk-Abstand 44 und der Form (self, Ereignis 0..5). Was `setup` (Platz 1) auf MHI2 genau tut, ist nicht untersucht.
 - **Gruppen G und H (Standort, Now Playing) gibt es auf MHI2 nicht** (kein CIAP2ServiceCinemo). `si_transport.c` hängt sie dort nicht ein; `build_hook.sh` verlangt `si_location_install` nur ohne MHI2-Schalter.
 - **Sperre:** Der Resolver löst A bis F auf, meldet aber weiter "ungültig" (Stufe 12), solange nicht `-DDIO_MHI2_BRIDGE_ACTIVE` gesetzt ist. `bauen_mhi2.sh` setzt das nicht. Der gebaute Hook aktiviert die Brücke also nicht.
-- **Eingriffe geprüft:** Die Abfänger (kill, interfaceName, operator new, SetDelegate) arbeiten über Aufrufparameter und Rücksprungadresse, nicht über Register. Angepasst: Objektgröße 0x350 statt 0x2f0 in der new-Prüfung. Die Kopierfolge am Anfang von `AirPlayReceiverServerSetDelegate`, die der Schutz vor dem Einhängen vergleicht, ist in Mirkos libairplay.so byte-gleich (0x1c6b8).
-- **Test:** `test_dio_symbols_mhi2.c` prüft 33 Adressen (A bis F) auf Mirkos dio_manager: BESTANDEN, gesperrt wie vorgesehen; mit `-DDIO_MHI2_BRIDGE_ACTIVE` gültig.
+- **Eingriffe geprüft:** Die Abfänger (kill, interfaceName, operator new, SetDelegate) arbeiten über Aufrufparameter und Rücksprungadresse, nicht über Register. Angepasst: Objektgröße 0x350 statt 0x2f0 in der new-Prüfung. Die Kopierfolge am Anfang von `AirPlayReceiverServerSetDelegate`, die der Schutz vor dem Einhängen vergleicht, ist in der untersuchten libairplay.so byte-gleich (0x1c6b8).
+- **Test:** `test_dio_symbols_mhi2.c` prüft 33 Adressen (A bis F) auf dem untersuchten dio_manager: BESTANDEN, gesperrt wie vorgesehen; mit `-DDIO_MHI2_BRIDGE_ACTIVE` gültig.
 - **Offen:** Bedeutung von setup/notify auf MHI2 im Detail, CPRX-Protokoll und Start/Stopp-Ablauf der Brücke gegen das MHI2-Programm, Ersatz für Standort und Now Playing, Hook-Rahmen, Java, Installer. Nichts am Gerät gelaufen.
 
 ## Empfänger-Brücke und Hook-Rahmen, Stand 25.12.2026 ca. 2:10 Uhr (Nachtrag 3)
@@ -143,7 +145,7 @@ Neu im Arbeitsbaum (im Patch enthalten, noch **nicht** gebaut, weil der Bau nur 
 - Now Playing und Standort laufen auf MHI2 bereits original über diesen Treiber; Lukas Ersatz dafür wird nicht gebraucht, solange iAP2 im WLAN-Betrieb über denselben Treiber läuft. Genau das ist die offene Kernfrage: Lukas Dienst spricht iAP2 über Bluetooth selbst; wie das mit mm-ipod zusammengeht, ist nicht untersucht.
 
 ## Stand 25.12.2026 ca. 7:55 Uhr (Nachtrag 4)
-**Bluetooth-Eingriff offline angewendet (nur auf einer Kopie in /tmp):** Der Patcher aus dem Arbeitsbaum hat den gebauten Blob (`btstack_graft.bin`, 17.432 Bytes) in eine Kopie von Mirkos btstack eingesetzt. Ergebnis: neues Segment bei 0x519000 (Blob ab 0x519200), Zustandsbereich 0x51e000. In der Originaldatei ändern sich 12 Bytes (ELF-Kopf und die zwei Befehle). Beide Sprünge führen an die Einsprünge des Blobs (0x120e4c → 0x51c1e0, 0x12e568 → 0x51c1bc), die Einsprünge führen die ersetzten MHI2-Befehle aus (`ldrb r3, [r5, #0x6d0]`, `strb r0, [r6, #0x3f8]`) und springen auf 0x120e50 bzw. 0x12e56c zurück. Der Kandidat liegt nur in /tmp und ist nicht für das Gerät gedacht. Dass `check` die gepatchte Datei ablehnt, ist Absicht (erwartet das Original).
+**Bluetooth-Eingriff offline angewendet (nur auf einer Kopie in /tmp):** Der Patcher aus dem Arbeitsbaum hat den gebauten Blob (`btstack_graft.bin`, 17.432 Bytes) in eine Kopie von dem untersuchten btstack eingesetzt. Ergebnis: neues Segment bei 0x519000 (Blob ab 0x519200), Zustandsbereich 0x51e000. In der Originaldatei ändern sich 12 Bytes (ELF-Kopf und die zwei Befehle). Beide Sprünge führen an die Einsprünge des Blobs (0x120e4c → 0x51c1e0, 0x12e568 → 0x51c1bc), die Einsprünge führen die ersetzten MHI2-Befehle aus (`ldrb r3, [r5, #0x6d0]`, `strb r0, [r6, #0x3f8]`) und springen auf 0x120e50 bzw. 0x12e56c zurück. Der Kandidat liegt nur in /tmp und ist nicht für das Gerät gedacht. Dass `check` die gepatchte Datei ablehnt, ist Absicht (erwartet das Original).
 
 **Wie Lukas Dienst mit iAP2 umgeht (aus docs/wireless-carplay/IAP2_DAEMON.md):** Der Rust-Dienst führt iAP2 selbst (Bluetooth-RFCOMM über den btstack-Eingriff, danach über den WLAN-Tunnel) und braucht dafür den iAP2-Stapel des Geräts nicht. Now Playing und Standort reicht er über die Brücke an dio_manager weiter. Die frühere "Kernfrage" (Zusammenspiel mit mm-ipod) entschärft sich damit: mm-ipod wird für die Wireless-Sitzung nicht gebraucht; offen ist nur, ob beide sich am MFi-Chip stören.
 
@@ -172,7 +174,7 @@ Neu im Arbeitsbaum (im Patch enthalten, noch **nicht** gebaut, weil der Bau nur 
 
 **2. Startkette:**
 - Pfade aus Lukas Skripten gegen die Sicherung: vorhanden sind `/mnt/app/eso/bin/apps/{dio_manager,btstack,smartphone_integrator}`, `/mnt/app/eso/lib/libairplay.so`, `/mnt/app/armle/usr/sbin/mdnsd`, `/etc/eso/production/{framework,dio_manager,smartphone_integrator}.json`, `pf*.conf`, `/mnt/app/root/lib-target`. Neu anzulegen: `/mnt/app/root/hooks`.
-- Der CarPlay-Eintrag in `smartphone_integrator.json` hat auf MHI2 zwei Abweichungen von Lukas Vorlage: `decoderUse: true` und zusätzlich `skipDeviceTest: false`; `portResetTime` fehlt. Lukas `carplay_child.json` darf deshalb nicht übernommen werden. Neu: `deploy/smartphone_integrator/carplay_child_mhi2_k3346.json` (aus Mirkos Datei abgeleitet; geändert nur exec, path, stopTimeout, cleanupScript, restartDelay) und `carplay_child_stock_mhi2_k3346.json` (Original für den Rückweg).
+- Der CarPlay-Eintrag in `smartphone_integrator.json` hat auf MHI2 zwei Abweichungen von Lukas Vorlage: `decoderUse: true` und zusätzlich `skipDeviceTest: false`; `portResetTime` fehlt. Lukas `carplay_child.json` darf deshalb nicht übernommen werden. Neu: `deploy/smartphone_integrator/carplay_child_mhi2_k3346.json` (aus der untersuchten Datei abgeleitet; geändert nur exec, path, stopTimeout, cleanupScript, restartDelay) und `carplay_child_stock_mhi2_k3346.json` (Original für den Rückweg).
 - **Autostart passt nicht:** Lukas `rc_local_manage.sh` sucht in `boot.sh` die Zeile `startup.sh &`. Auf MHI2 steht dort `sh /etc/boot/startup.sh` (ohne `&`), `rc.local` gibt es nicht. Probelauf auf einer Kopie: preflight und install lehnen ab (rc=1), die Datei bleibt byte-gleich. Für MHI2 muss der Autostart neu entschieden werden (siehe Frage im Chat).
 
 **3. WLAN-Zugangspunkt:**
@@ -181,5 +183,5 @@ Neu im Arbeitsbaum (im Patch enthalten, noch **nicht** gebaut, weil der Bau nur 
 - Nicht geprüft: ob der Zugangspunkt nur läuft, wenn der WLAN-Hotspot im MMI eingeschaltet ist, welcher Kanal benutzt wird, und der Durchsatz. Das zeigt erst das Gerät.
 
 ## Installer, Stufe 0 (Nachtrag 7, 25.12.2026 ca. 9:00 Uhr)
-Neuer Ordner `arbeit/installer_mhi2/` mit einer reinen Zustandsprüfung für M.I.B. (liest nur; Einzelheiten und Stufenplan in `arbeit/installer_mhi2/LIESMICH.md`). Entscheidung Mirko: kein Konsolenzugang, nur Skriptstart über M.I.B.; Autostart später über das HMI-Startskript (Weg B). Geplant: geänderte Programme am Rechner erzeugen, auf dem Gerät nur prüfen, sichern, tauschen.
+Neuer Ordner `arbeit/installer_mhi2/` mit einer reinen Zustandsprüfung für M.I.B. (liest nur; Einzelheiten und Stufenplan in `arbeit/installer_mhi2/LIESMICH.md`). Vorgabe für die Bedienung: kein Konsolenzugang, nur Skriptstart über M.I.B.; Autostart später über das HMI-Startskript (Weg B). Geplant: geänderte Programme am Rechner erzeugen, auf dem Gerät nur prüfen, sichern, tauschen.
 Hinweis aus dem vorhandenen MHI2-Projekt (repos/mhi2-aug22-carplay): Dessen Installer geht davon aus, dass dem Gerät sed, awk, find und dirname fehlen. In der Sicherung liegen sie unter `/mnt/app/armle/usr/bin`. Die Zustandsprüfung klärt, was im M.I.B.-Skript tatsächlich erreichbar ist.

@@ -3,6 +3,10 @@
 Stand 26.12.2026. Gilt nur für das MMI mit Firmware **MHI2_ER_AUG22_K3346** (MU1438), für das dieses Projekt gebaut wurde.
 Was am Auto bestätigt ist und was nicht, steht in Abschnitt 9.
 
+## Vor dem ersten Einbau: die Karte vorbereiten
+
+Die vollständige Anleitung zum Kopieren, zur Ordnerstruktur und zur Kartenprüfung steht in **[SD_KARTE.md](SD_KARTE.md)**. Erst danach mit Abschnitt 3 fortfahren. Der GitHub-Quellcode-Download enthält kein vollständiges SD-Installationspaket. Fehlende Programme, Jars und Originaldateien müssen vorab ergänzt und geprüft werden; dazu [PAKET_ERSTELLEN.md](PAKET_ERSTELLEN.md).
+
 ## 1. Das Wichtigste vorab
 
 - Einbauen, einstellen und prüfen geht über das **grüne Menü (GEM)** des MMI. Eine Konsole ist nicht nötig.
@@ -32,7 +36,7 @@ Menü ganz verlassen und neu öffnen.
 Dieses Repo enthält nur Skripte und eigenen Quellcode. Die Audi-Dateien, die gebauten Programme und die Teile von top11r fehlen
 absichtlich; ohne sie brechen die Skripte ab. Die `*.lst`-Dateien nennen Größe und Prüfsumme jeder fehlenden Datei.
 
-Die Menüseite für die SD-Karte fügt am Rechner `installer/esd/einfuegen.py <esd-Ordner der Karte>` ein.
+Das neue Paketwerkzeug `tools/sd_paket.py` erstellt die passenden Menüdateien bereits aus der eigenen M.I.B.-Karte. Bei einem fertigen Paket ist kein zusätzlicher Aufruf von `einfuegen.py` nötig.
 
 ## 3. Einbauen und aktualisieren
 
@@ -41,7 +45,7 @@ SD-Karte ins MMI stecken, Zündung an, warten, bis das MMI vollständig hochgefa
 
 ### Erster Einbau
 
-1. **„WIRELESS CARPLAY einbauen – nächster Schritt“** wählen und auf „FERTIG“ warten.
+1. **„WIRELESS CARPLAY einbauen – nächster Schritt“** wählen und die Ausgabe prüfen. Bei `ABBRUCH` oder einer Fehlermeldung stoppen; die Schlusszeile „FERTIG“ des Menü-Starters allein ist keine Erfolgsbestätigung.
 2. MMI neu starten.
 3. Beides wiederholen, bis **„VOLLSTAENDIG“** erscheint. Es sind vier Schritte, der richtige wird von selbst erkannt.
 4. **„Zusaetze einbauen oder aktualisieren“** wählen, auf „FERTIG“ warten, MMI neu starten.

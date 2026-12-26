@@ -1,5 +1,9 @@
-# Stufe 3b – Prüfstandspaket
+# Stufe 3b – Startkette und CarPlay-Modul
 
-Noch nicht auf die SD-Karte übernehmen oder am MMI ausführen. Der Stufe-3a-Statusnachweis steht aus. Details, Testergebnisse und Grenzen stehen eine Ebene höher in `Bericht.md`.
+Dieser Ordner ist ein Teil des vollständigen SD-Pakets für MHI2_ER_AUG22_K3346 (MU1438). Die frühere Bezeichnung als reines Prüfstandspaket und der Verweis auf eine lokale Bericht.md sind überholt. Der aktuelle Stand steht in der README des Projekts.
 
-Das Paket startet beim Einbau keinen Dienst, setzt keine SI-Freigabe und enthält keinen Autostart. `wireless_config_mhi2.sh` und `wireless_si_runtime.sh` gehören zum vorbereiteten späteren Betrieb, nicht zu einem jetzt freigegebenen Gerätelauf.
+Auf der SD-Karte gehört der vollständige Inhalt nach `mod/wcp/stufe3b/`. Die Skripte werden über M.I.B. mit dem Starter `mod/custom.sh` aufgerufen. Keine einzelne Datei direkt am MMI starten und keine Prüfliste verändern, um fehlende Dateien zu umgehen.
+
+Der Quellcode-Download enthält die gebauten Programme und Original-Konfigurationen nicht vollständig. `tools/sd_paket.py` prüft den ergänzten Installer und erzeugt die korrekte Kartenstruktur.
+
+Anleitungen im Repository: `docs/SD_KARTE.md`, `docs/PAKET_ERSTELLEN.md` und `docs/Anleitung.md`.
