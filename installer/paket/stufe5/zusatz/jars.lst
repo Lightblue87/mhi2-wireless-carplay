@@ -1,7 +1,8 @@
-wcp_karte.jar 26365
-rgd_hook.jar 220380
-touch_cursor.jar 46450
+wcp_karte.jar 26365 pfeile
+rgd_hook.jar 220380 pfeile
+touch_cursor.jar 46450 zeiger
 carplay_hooks.jar 13453
-wcp_tasten.jar 10494
-coverart_hook.jar 31081
+wcp_tasten.jar 10596
+coverart_hook.jar 31081 cover
 wcp_frist.jar 7257
+wcp_bus.jar 14007

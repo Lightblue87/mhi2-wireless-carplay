@@ -28,6 +28,7 @@ public final class Tasten implements CarplayHook {
     static final long PARK_MS = 5000L;
     static final long WECHSEL_SPERRE_MS = 1000L;
     static String conf = "/mnt/persist/carplay/tasten.conf"; /* Pruefstand setzt andere Pfade */
+    static String aus = "/mnt/persist/carplay/aus_tasten"; /* Auswahlmenue: Tasten bleiben bei Audi */
 
     private static volatile Object sitzung;
     private static volatile String geparkt;
@@ -44,7 +45,7 @@ public final class Tasten implements CarplayHook {
         BufferedReader r = null;
         try {
             File f = new File(pfad);
-            if (!f.exists() || f.length() > 8192L) return b;
+            if (new File(aus).exists() || !f.exists() || f.length() > 8192L) return b;
             r = new BufferedReader(new FileReader(f));
             String z;
             int zeilen = 0;
@@ -184,6 +185,13 @@ public final class Tasten implements CarplayHook {
         Belegung b = lade(conf);
         for (int i = 0; i < 8; i++) if (b.app[i] != null) n++;
         log("CarPlay-Sitzung beginnt, belegte Tasten: " + n);
+        if (n > 0) {
+            try {
+                CarplayBus.getInstance().start(); /* laeuft schon, wenn Navi-Hinweise oder Cover aktiv sind */
+            } catch (Throwable t) {
+                log("Verbindung zum Zusatzmodul: " + t);
+            }
+        }
         return features;
     }
 

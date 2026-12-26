@@ -1,3 +1,33 @@
+# CarPlay-Aufloesung (MHI2 K3346, Nachruest-Bildschirm 1920x720)
+
+Stand 26.12.2026, 18:55 Uhr. Gebaut, am Rechner geprueft, am Geraet noch nicht. Abschaltbar.
+
+## Ergebnis
+- CarPlay laeuft heute mit 1024x480, der vollen Ausgabegroesse des MMI (Protokoll: "display width=1024 / height=480").
+- Das MMI gibt immer 1024x480 aus. Mehr echte Bildpunkte kommen beim Nachruestbildschirm nicht an. Er zieht das Bild vermutlich auf 1920x720, dann ist alles um 1,25 zu breit (nicht mit Foto belegt).
+- Loesung: Das iPhone soll ein Bild im Format 8:3 liefern (1280x480, 1536x576 oder 1920x720). Der Videochip staucht es auf 1024x480, der Bildschirm zieht es wieder auseinander. Gewinn: richtige Proportionen und mehr Platz in der Breite, KEINE hoehere Schaerfe. Ob iOS dafuer eine App-Spalte mehr zeigt, entscheidet iOS (offen).
+
+## Belege im Original
+- `dio_manager`: Bildgroesse +0x2c4/+0x2c8 und Fenster +0x2cc/+0x2d0 sind getrennt; `checkForScaling` (0x14a2d0) meldet selbst "scaling down from %dx%d to %dx%d" (720x360 wird als 960x480 angefordert).
+- `libairplay.so`: `NvssVideoImpl::configure` (0x7febc) setzt Quellrechteck = Bildgroesse, Zielrechteck = Fenster + Versatz. Im Aufbau der `libnvss_video.so` keine Obergrenze gefunden, nur Pruefung auf 0.
+- Beruehrungsgeraet (0x141590) nutzt das Feld im Manager, nicht den Bildschirm-Eintrag: bleibt 1024x480, der Zeiger muesste weiter passen.
+
+## Umsetzung
+- `hook/display/breitbild.c` im Zusatzmodul: vor `ScreenRegister` werden nur widthPixels, heightPixels, widthPhysical, heightPhysical ersetzt; bei jedem Fehler zurueck auf die alten Werte. Ohne `CP_BREITBILD` geschieht nichts.
+- Schalter: `STUFE_5_BREITBILD_AN` / `_AUS`, Groesse in `mod/wcp/stufe5/breitbild.conf`, auf dem Geraet `/mnt/persist/carplay/breitbild`, gelesen von `carplay.env`. Wirksam nach Neustart. Stufe-5-Rueckweg entfernt ihn.
+- Flaeche 292x110 mm = 12,3 Zoll im Format 8:3 (gerechnet).
+
+## Risiken
+- Falsches Bild betrifft nur CarPlay, die Audi-Oberflaeche bleibt. Ausschalten per Karte.
+- 1920x720 und Kombi-Karte 1440x540 zusammen liegen nahe an der ueblichen Grenze des Videochips (1080p mit 30 Bildern, nicht gemessen). Deshalb zuerst 1280x480.
+
+## Ganzes MMI neu skalieren: nicht gebaut
+- Oberflaeche ist fuer 1024x480 gezeichnet; der Anzeige-Manager gibt im Vollbild auf den Ausgang `Tegra:TFTLCD0` aus (`displaymanager.json`). Eine Aufloesung steht dort nicht; sie kommt vermutlich aus Treiber/Startsystem. Aendern hiesse Bootbereich flashen: Gefahr eines dauerhaft schwarzen Bildschirms, und der Nachruestbildschirm muesste das neue Signal annehmen.
+- Ungefaehrlich waere nur, das Bild am Nachruestbildschirm selbst umzustellen (falls er Seitenverhaeltnis oder MMI-Aufloesung im Menue anbietet).
+
+---
+# Aelteres Konzept (ueberholt, soweit oben anders)
+
 # Konzept: CarPlay-Aufloesung (MHI2 K3346, Nachruest-Bildschirm 1920x720)
 
 Stand 26.12.2026, nur am Rechner erarbeitet (Agentenbericht, von mir nicht im Einzelnen nachgeprueft).

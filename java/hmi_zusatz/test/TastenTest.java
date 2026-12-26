@@ -20,7 +20,7 @@ public class TastenTest {
     pruef("ohne Sitzung -> Audi", !Tasten.taste(0));
     pruef("inputFeatures unveraendert", t.inputFeatures(c,9)==9);
     pruef("Modul fehlt, CarPlay vorn -> nichts tun", Tasten.taste(0) && ruf.isEmpty());
-    CarplayBus.getInstance().start(); Thread.sleep(700); verbinde(false);
+    Thread.sleep(700); /* der Bus laeuft schon seit inputFeatures */ verbinde(false);
     pruef("Verbindung ohne Rolle zaehlt nicht", Tasten.taste(0) && ruf.isEmpty());
     verbinde(true);
     pruef("Taste 1", Tasten.taste(0)); Thread.sleep(200); pruef("Bus "+bus, bus.equals(Arrays.asList("121 app:com.apple.Maps"))); pruef("Ruf "+ruf, ruf.equals(Arrays.asList("ui4")));
@@ -30,6 +30,7 @@ public class TastenTest {
     conf("1=com.apple.Maps\nueberall=1\n"); pruef("ueberall: wechselt", Tasten.taste(0)); pruef(""+ruf, ruf.equals(Arrays.asList("ui4","wechsel")));
     pruef("requestUI(0) -> App", t.requestUI(c,0)==4); pruef("nur einmal", t.requestUI(c,0)==0); pruef("andere unveraendert", t.requestUI(c,1)==1); Thread.sleep(200); pruef("Bus "+bus, bus.size()==2);
     wirf=true; pruef("Ausnahme -> Audi", !Tasten.taste(0)); wirf=false; screen=3200000;
+    File aus=File.createTempFile("aus","tasten"); Tasten.aus=aus.getPath(); conf("1=com.apple.Maps\nueberall=1\n"); pruef("abgewaehlt -> Audi", !Tasten.taste(0)); aus.delete(); pruef("wieder gewaehlt", Tasten.taste(0));
     Tasten.conf="/gibt/es/nicht"; pruef("ohne Datei -> Audi", !Tasten.taste(0));
     conf("1=com.apple.Maps\n"); t.stop(c); pruef("nach Ende -> Audi", !Tasten.taste(0));
     Tasten.takt=60; Tasten.zeichen="/tmp/s5/zeichen"; File z=new File(Tasten.zeichen); z.delete(); wirf=true; Tasten.oberflaeche((de.audi.atip.base.IFrameworkAccess)c.fw); Thread.sleep(900); pruef("keine Oberflaeche -> kein Zeichen", !z.exists()); wirf=false; Thread.sleep(150); pruef("noch nicht nach kurzer Zeit", !z.exists()); Thread.sleep(700); pruef("Oberflaeche da -> Zeichen", z.exists());

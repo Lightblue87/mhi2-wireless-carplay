@@ -28,6 +28,27 @@ if [ -z "$PAYLOAD" ]; then
 fi
 echo "Dateien: $PAYLOAD"
 
+# Aufruf aus dem M.I.B.-Menue (esd/scripts/wcp_*.sh) mit WCP_NUR=<Markierung>: genau diese Aufgabe laeuft.
+# Andere gesetzte Markierungen ruhen solange und stehen danach wieder da.
+if [ -n "${WCP_NUR:-}" ]; then
+    NUR=$WCP_NUR; unset WCP_NUR
+    case "$NUR" in
+        STUFE_5_EINBAU|STUFE_5_RUECKWEG|STUFE_5_TASTEN|STUFE_4_STATUS) ;;
+        *) echo "!! unbekannte Aufgabe $NUR"; exit 1 ;;
+    esac
+    K=${PAYLOAD%/mod/*}; [ "$K" = "$PAYLOAD" ] || mount -uw "$K" 2>/dev/null
+    for f in "$PAYLOAD"/STUFE_*; do
+        case "${f##*/}" in *.*) ;; *) [ -f "$f" ] && mv "$f" "$f.wartet" ;; esac
+    done
+    echo menue 2>/dev/null > "$PAYLOAD/$NUR"
+    RC=1
+    if [ -f "$PAYLOAD/$NUR" ]; then sh "$PAYLOAD/../custom.sh"; RC=$?
+    else echo "!! Die Karte ist schreibgeschuetzt - nichts geaendert."; fi
+    rm -f "$PAYLOAD/$NUR" 2>/dev/null
+    for f in "$PAYLOAD"/STUFE_*.wartet; do [ -f "$f" ] && mv "$f" "${f%.wartet}"; done
+    sync; exit "$RC"
+fi
+
 # Welche Stufe laeuft, bestimmt eine leere Markierungsdatei auf der Karte:
 #   mod/wcp/STUFE_1A  -> Trockenprobe (stufe1a.sh), sonst die Zustandspruefung.
 #   mod/wcp/STUFE_1B_RUECKWEG -> btstack zurueck auf das Original (hat Vorrang)
@@ -100,6 +121,20 @@ elif [ -f "$PAYLOAD/STUFE_5_KARTE_AN" ] && [ -f "$S5/stufe5.sh" ]; then
     [ "$CARD" = "$PAYLOAD" ] || mount -uw "$CARD" 2>/dev/null
     lauf5 karte_an
     if [ "$RC" = "0" ]; then mv "$PAYLOAD/STUFE_5_KARTE_AN" "$PAYLOAD/STUFE_5_KARTE_AN.erledigt" 2>/dev/null && sync; fi
+elif [ -f "$PAYLOAD/STUFE_5_BREITBILD_AUS" ] && [ -f "$S5/stufe5.sh" ]; then
+    echo "Markierung STUFE_5_BREITBILD_AUS gefunden - CarPlay-Bild wieder wie ab Werk"
+    RUN_LOG=/tmp/wcp_stufe5l.log; : > "$RUN_LOG"
+    KOPIE_NAME=stufe5_breitbild_letzter_lauf.log
+    [ "$CARD" = "$PAYLOAD" ] || mount -uw "$CARD" 2>/dev/null
+    lauf5 breitbild_aus
+    if [ "$RC" = "0" ]; then mv "$PAYLOAD/STUFE_5_BREITBILD_AUS" "$PAYLOAD/STUFE_5_BREITBILD_AUS.erledigt" 2>/dev/null && sync; fi
+elif [ -f "$PAYLOAD/STUFE_5_BREITBILD_AN" ] && [ -f "$S5/stufe5.sh" ]; then
+    echo "Markierung STUFE_5_BREITBILD_AN gefunden - CarPlay-Bild fuer den breiten Bildschirm"
+    RUN_LOG=/tmp/wcp_stufe5l.log; : > "$RUN_LOG"
+    KOPIE_NAME=stufe5_breitbild_letzter_lauf.log
+    [ "$CARD" = "$PAYLOAD" ] || mount -uw "$CARD" 2>/dev/null
+    lauf5 breitbild_an
+    if [ "$RC" = "0" ]; then mv "$PAYLOAD/STUFE_5_BREITBILD_AN" "$PAYLOAD/STUFE_5_BREITBILD_AN.erledigt" 2>/dev/null && sync; fi
 elif [ -f "$PAYLOAD/STUFE_4_STATUS" ] && [ -f "$PAYLOAD/stufe4.sh" ]; then
     echo "Markierung STUFE_4_STATUS gefunden - Zustand des Dauerbetriebs (nur lesen)"
     RUN_LOG=/tmp/wcp_stufe4.log

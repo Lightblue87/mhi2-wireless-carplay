@@ -79,6 +79,29 @@ Mit Stufe 5 kommen dazu:
 | Tasten 1–8 | öffnen die hinterlegte App, solange CarPlay auf dem Bildschirm ist. Sonst behalten sie ihre Audi-Funktion |
 | Album-Cover | erscheint bei der Wiedergabe im Virtual Cockpit |
 
+### Teile einzeln an- und abwählen
+
+Nach dem Einbau gibt es im grünen Menü die Seite **`carplay_drahtlos`** (ohne SD-Karte nutzbar). `[X]` heißt angewählt.
+
+| Teil | Hinweis |
+| --- | --- |
+| Abbiegehinweise im VC und HUD | |
+| CarPlay-Karte im VC, Zoom | braucht die Abbiegehinweise; sie werden mit an- und abgewählt |
+| Zeiger und Gesten über die Touch-Fläche | |
+| CarPlay-Apps auf den Tasten 1–8 | |
+| Album-Cover im VC | |
+| Breitbild | Bildgröße für einen Nachrüstbildschirm mit 1920×720, ab Werk aus |
+
+Eintrag auswählen, Meldung „GESPEICHERT“ abwarten, zurück, am Ende das MMI neu starten. Die Haken auf der Seite stimmen erst, wenn das
+grüne Menü neu geöffnet wurde; die Meldung zeigt den Stand sofort. CarPlay selbst, der Startschutz und die längere Wartezeit
+gehören zum Grundteil und lassen sich hier nicht abwählen.
+
+**Breitbild:** Das iPhone liefert ein breiteres Bild, das MMI verkleinert es auf seine 1024×480 Bildpunkte, der Bildschirm zieht es wieder
+auseinander. Es wird dadurch nicht schärfer. Mit 1280 × 480 anfangen.
+
+Einbauen, entfernen und Protokolle holen geht auch über M.I.B. → `carplay_drahtlos_karte`, ohne Markierungsdateien. Die Seite steht auf der
+SD-Karte; am Rechner fügt `installer/esd/einfuegen.py <esd-Ordner der Karte>` sie ein.
+
 ### Tasten 1–8 belegen
 
 Belegung in `mod/wcp/stufe5/tasten.conf` ändern, `STUFE_5_TASTEN` setzen, Skript starten. Sie gilt ab dem nächsten Tastendruck.
@@ -106,6 +129,7 @@ Eine Taste ohne Eintrag behält ihre Audi-Funktion. Mit `ueberall=1` wechseln be
 | `STUFE_5_EINBAU` | Zusätze einbauen oder aktualisieren |
 | `STUFE_5_TASTEN` | Tastenbelegung übernehmen |
 | `STUFE_5_KARTE_AUS` / `STUFE_5_KARTE_AN` | nur die CarPlay-Karte im Virtual Cockpit ab- oder einschalten |
+| `STUFE_5_BREITBILD_AN` / `STUFE_5_BREITBILD_AUS` | Breitbild ein- oder ausschalten, Größe in `mod/wcp/stufe5/breitbild.conf` |
 | `STUFE_5_RUECKWEG` | alle Zusätze der Oberfläche entfernen |
 | `STUFE_3A_RUECKWEG`, `STUFE_3B_RUECKWEG`, `STUFE_1B_RUECKWEG` | siehe Abschnitt 7 |
 | keine Markierung | allgemeine Zustandsprüfung, ändert nichts |
@@ -138,7 +162,8 @@ Die einzelnen Rückwege sind im Prüfstand am Rechner getestet, der vollständig
 | Zoom mit dem Lenkradrädchen | am Auto bestätigt. Offen: beim Drehen erscheint noch das Audi-Navi („nicht verfügbar“) |
 | Start von selbst ohne Nachfrage | am Auto bestätigt, bisher ein Start |
 | CarPlay per Kabel nach dem Einbau, zweites iPhone, Verhalten nach Standby | nicht getestet |
-| Auflösung 1920×720 | noch nicht gebaut, nur Konzept |
+| Auswahlseite im grünen Menü, Seite im M.I.B.-Menü | am Rechner geprüft, noch nicht am Auto |
+| Breitbild für 1920×720 | gebaut, am Rechner geprüft, noch nicht am Auto |
 
 ## 9. Wenn etwas nicht geht
 

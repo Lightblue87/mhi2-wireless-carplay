@@ -1012,10 +1012,18 @@ index 0000000..b113748
 +}
 +#endif
 diff --git a/hook/carplay_hook.exports.map b/hook/carplay_hook.exports.map
-index 9254d48..81b6cfc 100755
+index 9254d48..2b7ca77 100755
 --- a/hook/carplay_hook.exports.map
 +++ b/hook/carplay_hook.exports.map
-@@ -62,6 +62,10 @@
+@@ -18,6 +18,7 @@
+         TXTRecordSetValue;
+         HTTPServerSetDispatchQueue;
+         HTTPClientCreateWithSocket;
++        ScreenRegister;
+         AirPlayReceiverSessionScreen_SetSecurityInfo;
+         AirPlayReceiverSessionScreen_ProcessFrames;
+         SocketRecvFrom;
+@@ -62,6 +63,10 @@
          _ZN3dio11CQNXSoundIFINS_18SingleThreadPolicyEE14createMetadataEjjjNS_15en_encryption_tENS_10en_codec_tE;
          _ZNK14NmeIAP2Message6EncodeER8NmeArrayIhE;
          snd_pcm_close;
@@ -1047,6 +1055,132 @@ index 14f8fbd..2958c43 100755
  }
  
  static bool cover_matches(void) {
+diff --git a/hook/display/breitbild.c b/hook/display/breitbild.c
+new file mode 100644
+index 0000000..7cb4492
+--- /dev/null
++++ b/hook/display/breitbild.c
+@@ -0,0 +1,120 @@
++/*
++ * Breitbild fuer das CarPlay-Hauptbild (MHI2 K3346), nur auf Wunsch.
++ *
++ * dio_manager fuehrt zwei Groessen getrennt: die Bildgroesse, die das iPhone liefern soll
++ * (widthPixels/heightPixels), und das Fenster auf dem Schirm (windowWidth/windowHeight). Der
++ * Videochip skaliert vom Bild auf das Fenster (NvSS SrcRect/DstRect); das Original nutzt das selbst
++ * (checkForScaling). Hier wird unmittelbar vor ScreenRegister nur die Bildgroesse samt
++ * Millimetermassen ersetzt. Fenster, Versatz und die Groesse des Beruehrungsgeraets bleiben, wie sie
++ * sind; ein breiterer Nachruestbildschirm zieht das Bild anschliessend wieder auseinander.
++ *
++ * Schalter: Umgebungsvariable CP_BREITBILD="BREITExHOEHE BREITE_MMxHOEHE_MM" (carplay.env liest sie aus
++ * /mnt/persist/carplay/breitbild). Fehlt sie oder ist sie ungueltig, wird nichts geaendert.
++ */
++#include "../framework/common.h"
++#include "../framework/logging.h"
++
++#define LOG_MODULE "breitbild"
++#define FENSTER_W 1024
++#define FENSTER_H 480
++
++typedef int (*fn_register)(void *);
++typedef int (*fn_set)(void *, uint32_t, const void *, const void *, void *);
++typedef void *(*fn_copy)(void *, uint32_t, const void *, const void *, int32_t *);
++typedef void *(*fn_number)(int64_t);
++typedef int64_t (*fn_int)(void *, int32_t *);
++typedef void *(*fn_string)(void *, const char *, uint32_t);
++typedef void (*fn_release)(void *);
++
++static struct {
++    fn_set set; fn_copy copy; fn_number number; fn_int get; fn_string string; fn_release release;
++} cf;
++
++static int cf_laden(void)
++{
++    cf.set     = (fn_set)    dlsym(RTLD_DEFAULT, "_ScreenSetProperty");
++    cf.copy    = (fn_copy)   dlsym(RTLD_DEFAULT, "_ScreenCopyProperty");
++    cf.number  = (fn_number) dlsym(RTLD_DEFAULT, "CFNumberCreateInt64");
++    cf.get     = (fn_int)    dlsym(RTLD_DEFAULT, "CFGetInt64");
++    cf.string  = (fn_string) dlsym(RTLD_DEFAULT, "CFStringCreateWithCString");
++    cf.release = (fn_release)dlsym(RTLD_DEFAULT, "CFRelease");
++    return cf.set && cf.copy && cf.number && cf.get && cf.string && cf.release;
++}
++
++static int lesen(void *schirm, const char *name, int64_t *wert)
++{
++    int32_t fehler = 0;
++    void *n = cf.string(NULL, name, 0x08000100u), *v;
++    if (!n) return -1;
++    v = cf.copy(schirm, 0, n, NULL, &fehler);
++    cf.release(n);
++    if (!v) return -1;
++    fehler = 0;
++    *wert = cf.get(v, &fehler);
++    cf.release(v);
++    return fehler ? -1 : 0;
++}
++
++static int setzen(void *schirm, const char *name, int64_t wert)
++{
++    int64_t ist = -1;
++    int rc = -1;
++    void *n = cf.string(NULL, name, 0x08000100u), *v = cf.number(wert);
++    if (n && v) rc = cf.set(schirm, 0, n, NULL, v);
++    if (n) cf.release(n);
++    if (v) cf.release(v);
++    return rc == 0 && lesen(schirm, name, &ist) == 0 && ist == wert ? 0 : -1;
++}
++
++static int wunsch(int64_t neu[4])
++{
++    const char *s = getenv("CP_BREITBILD");
++    int b = 0, h = 0, bm = 0, hm = 0;
++    char rest = 0;
++    if (!s || !*s) return 0;
++    if (sscanf(s, "%dx%d %dx%d %c", &b, &h, &bm, &hm, &rest) != 4 ||
++        b < 800 || b > 1920 || h < 400 || h > 1080 || (b & 15) || (h & 15) ||
++        b * 10 < h * 13 || b > h * 4 || bm < 80 || bm > 500 || hm < 40 || hm > 300) {
++        LOG_WARN(LOG_MODULE, "Angabe unbrauchbar, Bild bleibt wie ab Werk");
++        return 0;
++    }
++    neu[0] = b; neu[1] = h; neu[2] = bm; neu[3] = hm;
++    return 1;
++}
++
++static void anwenden(void *schirm)
++{
++    static const char *const feld[4] = { "widthPixels", "heightPixels", "widthPhysical", "heightPhysical" };
++    int64_t alt[4], neu[4], fw = 0, fh = 0;
++    int i;
++    if (!schirm || !wunsch(neu)) return;
++    if (!cf_laden()) { LOG_WARN(LOG_MODULE, "Funktionen fehlen, Bild bleibt wie ab Werk"); return; }
++    for (i = 0; i < 4; ++i)
++        if (lesen(schirm, feld[i], &alt[i]) != 0) {
++            LOG_WARN(LOG_MODULE, "%s nicht lesbar, Bild bleibt wie ab Werk", feld[i]);
++            return;
++        }
++    if (lesen(schirm, "windowWidth", &fw) || lesen(schirm, "windowHeight", &fh) ||
++        fw != FENSTER_W || fh != FENSTER_H) {
++        LOG_WARN(LOG_MODULE, "Fenster %dx%d unerwartet, Bild bleibt wie ab Werk", (int)fw, (int)fh);
++        return;
++    }
++    for (i = 0; i < 4; ++i)
++        if (setzen(schirm, feld[i], neu[i]) != 0) {
++            for (; i >= 0; --i) (void)setzen(schirm, feld[i], alt[i]);
++            LOG_WARN(LOG_MODULE, "Setzen misslungen, Werte zurueckgestellt");
++            return;
++        }
++    LOG_WARN(LOG_MODULE, "Bild %dx%d (%dx%d mm) statt %dx%d (%dx%d mm), Fenster %dx%d",
++             (int)neu[0], (int)neu[1], (int)neu[2], (int)neu[3],
++             (int)alt[0], (int)alt[1], (int)alt[2], (int)alt[3], (int)fw, (int)fh);
++}
++
++HOOK_EXPORT int ScreenRegister(void *schirm)
++{
++    static fn_register echt;
++    if (!echt) echt = (fn_register)dlsym(RTLD_NEXT, "ScreenRegister");
++    if (!echt) return -6700;
++    anwenden(schirm);
++    return echt(schirm);
++}
 diff --git a/hook/framework/bus.c b/hook/framework/bus.c
 index 1d8be4e..758fe98 100644
 --- a/hook/framework/bus.c
@@ -1940,7 +2074,7 @@ index 189ce9a..5037dbc 100755
  done
  lab=$(echo "$all" | grep -iE 'qemu|^lab_|^probe_alt_video$|^OMX_|^video_omx_|^si_qemu_' || true)
 diff --git a/scripts/build_hook_common.sh b/scripts/build_hook_common.sh
-index 19b2b23..050b71e 100755
+index 19b2b23..02ab929 100755
 --- a/scripts/build_hook_common.sh
 +++ b/scripts/build_hook_common.sh
 @@ -29,7 +29,7 @@ carplay_build_hook() {
@@ -1970,9 +2104,12 @@ index 19b2b23..050b71e 100755
      -v "$PROJECT_DIR":/src "$IMG" bash -c '
      set -e
      export PATH=/opt/qnx650/host/linux/x86/usr/bin:$PATH
-@@ -146,7 +148,7 @@ carplay_build_hook() {
+@@ -144,9 +146,9 @@ carplay_build_hook() {
+           applinks/applinks_hook.c \
+           altscreen/altscreen_av.c altscreen/altscreen_hook.c telephony/tel_hook.c vehicle/vehicle_hook.c \
            destination/dest_hook.c \
-           media/media_nav_hook.c decoder_optimize/decoder_optimize_hook.c main.c \
+-          media/media_nav_hook.c decoder_optimize/decoder_optimize_hook.c main.c \
++          media/media_nav_hook.c decoder_optimize/decoder_optimize_hook.c display/breitbild.c main.c \
            audio/spatial_downmix.c audio/apap_crypto.c audio/apap_lifecycle.c \
 -          audio/apac_codec_loader.c audio/aac_bridge.c audio/audio_hook.c audio/upmix_level.c \
 +          audio/apac_codec_loader.c audio/aac_bridge.c audio/audio_hook.c audio/upmix_level.c audio/nvaudio_diag_mhi2.c \

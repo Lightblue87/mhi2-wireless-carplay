@@ -828,3 +828,14 @@ Die CarPlay-Karte im VC ist inzwischen Teil von Stufe 5 (siehe unten).
 - Ergaenzung 18:09 Uhr: es springt das VC, ein paar Sekunden nach dem ersten Zoomen.
 - URSACHE gefunden: der Zoomauftrag (BAP MapScale SetGet) bekommt keine Antwort. `CombiBAPListener.updateMapScale()` sendet nur, wenn die Audi-Karte einen Massstab geliefert hat (`mapScale != null`); das ist bei verdeckter Karte nie der Fall. Das Kombi wiederholt denselben Auftrag fuenfmal im Abstand von 0,65 s (Protokoll: 125,694 / 126,342 / 127,006 / 127,659 / 128,334 s, noch einmal ab 150,639 s) und haelt danach die Navigation fuer nicht verfuegbar. Erklaert auch Lauf 1.
 - Neu in wcp_karte.jar: auf jeden Zoomauftrag bei CarPlay-Karte antwortet `Kombikarte.antwort()` selbst (offener SetGet wird auch bei gleichem Inhalt gesendet, `BAPFunctionPropertyFSG.statusREQ`). Nebenwirkung: kein mehrfaches Zoomen mehr durch Wiederholungen. Zusaetzlich Protokoll "Kombi meldet: Karte=...". Am Geraet noch nicht geprueft.
+
+### Breitbild (optional), gebaut 26.12.2026 18:46 Uhr
+Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schnittstellen). Ab Werk aus. Einzelheiten: `Displayaufloesung.md`. Geprueft: 13 Faelle Modul am Rechner, Schalter an/aus/falsche Angaben/altes Modul/Rueckweg, custom.sh. Vorheriges Modul: `arbeit/release/hook_vor_breitbild/`.
+
+### Auswahlmenue (gebaut 26.12.2026, ca. 19:20 Uhr)
+- Geraet: `hmi-zusatz/menue/auswahl.sh` erzeugt `/mnt/persist/carplay/menue.esd`; Verknuepfung `engdefs/z_wcp.esd` (wie M.I.B. seinen Launcher einbindet). GEM liest die Seiten bei jedem Oeffnen neu. Schalter: `aus_pfeile|zeiger|tasten|cover`, `karte_aus`, `breitbild` in persist. Audis Codierspeicher (bitcheck) wird bewusst nicht benutzt.
+- `jars.lst` hat eine dritte Spalte (Teil). Grundteil immer: carplay_hooks, wcp_tasten (enthaelt das Lebenszeichen fuer den Startschutz), wcp_frist, wcp_bus. Ohne Abbiegehinweise wird NavActiveIgnore.jar wieder geladen.
+- `wcp_bus.jar`: gemeinsame Klassen aus coverart_hook.jar, zuletzt im Klassenpfad. Tasten starten die Verbindung zum Modul selbst.
+- Jede Aenderung stellt den Startschutz auf streng (ein Fehlstart genuegt).
+- Karte: Seite `carplay_drahtlos_karte` in `esd/Launcher-*.esd` (`esd/einfuegen.py`), Skripte `esd/scripts/wcp_*.sh` rufen custom.sh mit `WCP_NUR=<Markierung>` auf.
+- Geprueft am Rechner: Seiten mit dem GEM-Leser aus der Geraetesicherung (0 Fehler), alle Kombinationen An/Aus, Start mit abgewaehlten Teilen, Schreibfehler, Rueckweg.

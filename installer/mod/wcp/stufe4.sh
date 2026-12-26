@@ -61,7 +61,7 @@ sauber "$TMPD/carplay_hook.log" 900
 # Lueckenlos ueber die ganze Fahrt: Lenkradwalze, Kartenansicht, Zoom
 if [ -f "$TMPD/carplay_hook.log" ]; then
     say "--- Walze und Kartenansicht (ganzes Protokoll)"
-    grep -e 'encoder: keyboard 4' -e 'key: keyboard 4' -e 'phone map' -e 'cluster context' -e 'Kombikarte' -e 'suggestUI' "$TMPD/carplay_hook.log" > "$T.w" 2>/dev/null
+    grep -e 'encoder: keyboard 4' -e 'key: keyboard 4' -e 'phone map' -e 'cluster context' -e 'Kombikarte' -e 'suggestUI' -e 'breitbild' "$TMPD/carplay_hook.log" > "$T.w" 2>/dev/null
     sauber "$T.w" 600
     rm -f "$T.w"
 fi

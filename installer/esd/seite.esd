@@ -1,0 +1,45 @@
+###########################################################################################
+#
+# Main -> M.I.B. -> Wireless CarPlay (MHI2 K3346) - WCP-BEGIN
+#
+###########################################################################################
+screen carplay_drahtlos_karte =>M.I.B.<=
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Wireless CarPlay fuer MHI2_ER_AUG22_K3346. Zuendung an, Meldungen vorher wegdruecken."
+    poll    0
+
+script
+    value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_einbau.sh"
+    label   "Zusaetze einbauen oder aktualisieren"
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Danach gruenes Menue neu oeffnen: Seite carplay_drahtlos -> Teile auswaehlen -> MMI neu starten."
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   " "
+    poll    0
+
+script
+    value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_tasten.sh"
+    label   "Tastenbelegung 1-8 von der Karte uebernehmen (tasten.conf)"
+
+script
+    value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_protokoll.sh"
+    label   "Protokoll auf die Karte schreiben (nur lesen, vor dem Neustart)"
+
+keyValue
+    value   String sys 0x00000000 0
+    label   " "
+    poll    0
+
+script
+    value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_entfernen.sh"
+    label   "Alle Zusaetze entfernen (CarPlay selbst bleibt)"
+
+# WCP-END
+

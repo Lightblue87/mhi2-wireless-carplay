@@ -7,6 +7,7 @@
 # AKTION=rueckweg  stellt zuerst lsd.sh wieder her und entfernt danach alle Zusaetze.
 # AKTION=tasten    uebernimmt nur die Tastenbelegung tasten.conf von der Karte.
 # AKTION=karte_aus / karte_an   schaltet nur die CarPlay-Karte im Kombi ab oder wieder ein.
+# AKTION=breitbild_an / breitbild_aus   CarPlay-Hauptbild breiter anfordern (breitbild.conf) oder wie ab Werk.
 # AKTION=status    liest nur.
 # Notausstieg ohne Bedienung: siehe zusatz/hmi_jars.sh.
 set -u
@@ -54,12 +55,20 @@ lsd_original() {   # stellt das Startskript aus einer geprueften Quelle wieder h
     done
     return 1
 }
+ENG=$APP/eso/hmi/engdefs
+menue() {   # Seite im gruenen Menue erneuern (Fehler sind nicht schlimm)
+    [ -f "$Z/menue/auswahl.sh" ] || return 0
+    Z=$ZMENUE PERS=$PERS sh "$Z/menue/auswahl.sh" schreiben >/dev/null 2>&1 || say "Hinweis: Menueseite liess sich nicht schreiben"
+}
+ZMENUE=/mnt/app/root/hmi-zusatz
 lage() {
     say "Startskript der Oberflaeche: $(lsdstand)"
     if [ -f "$PERS/hmi_dauer" ]; then say "Freigabe der Zusaetze: gesetzt"; else say "Freigabe der Zusaetze: nicht gesetzt"; fi
     V=""; [ -f "$PERS/hmi_versuche" ] && IFS= read -r V < "$PERS/hmi_versuche"
     if [ -f "$PERS/karte_aus" ] || [ ! -f "$APP/altscreen_inject" ]; then say "CarPlay-Karte im Kombi: aus"; else say "CarPlay-Karte im Kombi: ein"; fi
     say "Zaehler misslungener Starts: ${V:-keiner}"
+    B=""; [ -f "$PERS/breitbild" ] && IFS= read -r B < "$PERS/breitbild"; say "Breitbild: ${B:-aus}"
+    for t in pfeile zeiger tasten cover; do [ -f "$PERS/aus_$t" ] && say "Abgewaehlt im Menue: $t"; done
     if [ -f "$PERS/hmi_bewaehrt" ]; then say "Zusaetze schon erfolgreich gelaufen: ja"; else say "Zusaetze schon erfolgreich gelaufen: nein"; fi
     while read -r n g h; do
         case "$n" in zusatz/*) f=$Z/${n#zusatz/}
@@ -74,7 +83,7 @@ tasten() {
 }
 : > "$LOG" 2>/dev/null
 say "=== Wireless CarPlay MHI2 - Stufe 5: Zusaetze der Oberflaeche, Aktion: $AKTION ==="
-case "$AKTION" in einbau|rueckweg|tasten|karte_aus|karte_an|status) ;; *) say "!! unbekannte Aktion"; exit 1 ;; esac
+case "$AKTION" in einbau|rueckweg|tasten|karte_aus|karte_an|breitbild_an|breitbild_aus|status) ;; *) say "!! unbekannte Aktion"; exit 1 ;; esac
 [ -f "$LISTE" ] || { say "!! stufe5.lst fehlt"; exit 1; }
 if [ -z "$SUM" ]; then
     SUM=/tmp/wcp_sum5
@@ -92,11 +101,33 @@ fi
 if [ "$AKTION" = karte_aus ]; then
     [ -d "$PERS" ] || abbruch "$PERS fehlt"
     : > "$PERS/karte_aus" 2>/dev/null; sync; [ -f "$PERS/karte_aus" ] || abbruch "Schalter laesst sich nicht setzen"
-    say "Die CarPlay-Karte im Kombi ist AUS. Wirksam nach einem Neustart des MMI."; exit 0
+    menue; say "Die CarPlay-Karte im Kombi ist AUS. Wirksam nach einem Neustart des MMI."; exit 0
 fi
 if [ "$AKTION" = karte_an ]; then
     rm -f "$PERS/karte_aus" 2>/dev/null; sync; [ -f "$PERS/karte_aus" ] && abbruch "Schalter laesst sich nicht entfernen"
-    say "Die CarPlay-Karte im Kombi ist EIN. Wirksam nach einem Neustart des MMI."; exit 0
+    [ -f "$PERS/aus_pfeile" ] && { rm -f "$PERS/aus_pfeile"; say "Die Abbiegehinweise gehoeren dazu und sind mit angewaehlt."; }
+    menue; say "Die CarPlay-Karte im Kombi ist EIN. Wirksam nach einem Neustart des MMI."; exit 0
+fi
+
+if [ "$AKTION" = breitbild_aus ]; then
+    rm -f "$PERS/breitbild" 2>/dev/null; sync; [ -f "$PERS/breitbild" ] && abbruch "Schalter laesst sich nicht entfernen"
+    menue; say "Breitbild ist AUS. Wirksam nach einem Neustart des MMI."; exit 0
+fi
+if [ "$AKTION" = breitbild_an ]; then
+    [ -d "$PERS" ] || abbruch "$PERS fehlt"
+    ist "$MODUL" modul || abbruch "das CarPlay-Modul auf dem Geraet kennt das Breitbild noch nicht (erst STUFE_5_EINBAU) - nichts geaendert"
+    B=""
+    if [ -f "$SRC_DIR/breitbild.conf" ]; then
+        while IFS= read -r z || [ -n "$z" ]; do case "$z" in bild=*) [ -z "$B" ] && B=${z#bild=} ;; esac; done < "$SRC_DIR/breitbild.conf"
+    fi
+    case "$B" in
+        "1280x480 292x110"|"1536x576 292x110"|"1920x720 292x110") ;;
+        *) abbruch "breitbild.conf fehlt oder enthaelt keine bekannte Groesse - nichts geaendert" ;;
+    esac
+    echo "$B" > "$PERS/breitbild.neu" 2>/dev/null && mv "$PERS/breitbild.neu" "$PERS/breitbild"; sync
+    V=""; [ -f "$PERS/breitbild" ] && IFS= read -r V < "$PERS/breitbild"
+    [ "$V" = "$B" ] || { rm -f "$PERS/breitbild" 2>/dev/null; abbruch "Schalter laesst sich nicht setzen"; }
+    menue; say "Breitbild ist EIN: $B mm. Wirksam nach einem Neustart des MMI."; exit 0
 fi
 
 if [ "$AKTION" = rueckweg ]; then
@@ -112,10 +143,11 @@ if [ "$AKTION" = rueckweg ]; then
         rm -f "$APP/altscreen_cluster_off"   # legt die Oberflaeche beim langen Druck auf das linke Lenkradrad an
         for b in rgd_blank.png flag_atlas.rgba; do [ -f "$LIB/$b" ] && ist "$LIB/$b" "zusatz/bin/$b" && rm -f "$LIB/$b"; done
         [ -f "$Z/eigen_lib" ] && { rmdir "$LIB" 2>/dev/null; rm -f "$Z/eigen_lib"; }
-        rm -f "$Z/jars"/* "$Z/bin"/* "$Z"/* 2>/dev/null
-        rmdir "$Z/jars" "$Z/bin" 2>/dev/null; rmdir "$Z" 2>/dev/null
+        [ -f "$Z/eigen_menue" ] && rm -f "$ENG/z_wcp.esd"
+        rm -f "$Z/jars"/* "$Z/bin"/* "$Z/menue"/* "$Z"/* 2>/dev/null
+        rmdir "$Z/jars" "$Z/bin" "$Z/menue" 2>/dev/null; rmdir "$Z" 2>/dev/null
     fi
-    rm -f "$PERS/hmi_versuche" "$PERS/hmi_bewaehrt" "$PERS/tasten.conf" "$PERS/karte_aus" 2>/dev/null
+    rm -f "$PERS/hmi_versuche" "$PERS/hmi_bewaehrt" "$PERS/tasten.conf" "$PERS/karte_aus" "$PERS/breitbild" "$PERS/aus_pfeile" "$PERS/aus_zeiger" "$PERS/aus_tasten" "$PERS/aus_cover" "$PERS/menue.esd" 2>/dev/null
     sync
     [ -d "$Z" ] && say "Hinweis: $Z ist nicht leer und bleibt stehen (wird nicht mehr benutzt)."
     say ""; say "ZURUECKGESTELLT. Wirksam nach einem Neustart des MMI."
@@ -148,9 +180,9 @@ ist "$KS/lsd.sh.stock" lsd.sh.stock || ist "$SRC_DIR/lsd.sh.stock" lsd.sh.stock 
 rm -f "$PERS/hmi_dauer" 2>/dev/null
 [ -f "$PERS/hmi_dauer" ] && abbruch "alte Freigabe laesst sich nicht entfernen - nichts geaendert"
 schreibbar || abbruch "/mnt/app ist nicht beschreibbar - nichts geaendert"
-mkdir -p "$Z/jars" "$Z/bin" 2>/dev/null
-[ -d "$Z/jars" ] && [ -d "$Z/bin" ] || abbruch "Ordner $Z laesst sich nicht anlegen"
-chmod 755 "$Z" "$Z/jars" "$Z/bin"
+mkdir -p "$Z/jars" "$Z/bin" "$Z/menue" 2>/dev/null
+[ -d "$Z/jars" ] && [ -d "$Z/bin" ] && [ -d "$Z/menue" ] || abbruch "Ordner $Z laesst sich nicht anlegen"
+chmod 755 "$Z" "$Z/jars" "$Z/bin" "$Z/menue"
 [ -d "$LIB" ] || { mkdir -p "$LIB" && chmod 755 "$LIB" && : > "$Z/eigen_lib"; }
 legen "$SRC_DIR/lsd.sh.stock" "$Z/lsd.sh.stock" lsd.sh.stock 644 || abbruch "Sicherung auf dem Geraet fehlgeschlagen"
 while read -r n g h; do
@@ -167,6 +199,14 @@ if [ -f "$Z/eigen_altscreen_toggle_key" ]; then
 fi
 rm -f "$APP/altscreen_cluster_off"
 tasten || abbruch "Tastenbelegung laesst sich nicht schreiben"
+# Auswahlseite im gruenen Menue: Verknuepfung wie bei M.I.B., die Seite selbst liegt in persist
+menue
+if [ -d "$ENG" ]; then
+    if [ ! -f "$ENG/z_wcp.esd" ] || [ -f "$Z/eigen_menue" ]; then
+        rm -f "$ENG/z_wcp.esd" 2>/dev/null; ln -s "$PERS/menue.esd" "$ENG/z_wcp.esd" 2>/dev/null && : > "$Z/eigen_menue"
+    fi
+    if [ -s "$ENG/z_wcp.esd" ]; then say "Auswahlseite im gruenen Menue: carplay_drahtlos"; else say "Hinweis: Auswahlseite im gruenen Menue liess sich nicht anlegen"; fi
+fi
 rm -f "$PERS/hmi_bewaehrt" 2>/dev/null; echo 0 > "$PERS/hmi_versuche" 2>/dev/null
 V=""; [ -f "$PERS/hmi_versuche" ] && IFS= read -r V < "$PERS/hmi_versuche"
 [ "$V" = 0 ] && [ ! -f "$PERS/hmi_bewaehrt" ] || abbruch "Startzaehler laesst sich nicht schreiben - Oberflaeche unveraendert"

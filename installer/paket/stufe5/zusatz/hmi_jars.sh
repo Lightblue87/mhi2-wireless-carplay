@@ -19,14 +19,20 @@ case "$V" in [0-9]) ;; *) melde "Zaehler unlesbar - Werkszustand"; exit 0 ;; esa
 G=1; [ -f "$PERS/hmi_bewaehrt" ] && G=3
 if [ "$V" -ge "$G" ]; then melde "$V misslungene Starts - Werkszustand"; : > "$TMPD/wcp_hmi_gesperrt"; exit 0; fi
 L=""
-while read -r n g; do
+while read -r n g m; do
     [ -n "$n" ] || continue
+    # dritte Spalte: Teil aus dem Auswahlmenue; abgewaehlt = nicht laden
+    [ -n "${m:-}" ] && [ -f "$PERS/aus_$m" ] && continue
     f=$Z/jars/$n; [ -f "$f" ] || { melde "$n fehlt - Werkszustand"; exit 0; }
     set -- $(ls -l "$f" 2>/dev/null)
     [ "${5:-}" = "$g" ] || { melde "$n hat falsche Groesse - Werkszustand"; exit 0; }
     if [ -n "$L" ]; then L=$L:$f; else L=$f; fi
 done < "$Z/jars.lst"
 [ -n "$L" ] || exit 0
+# lsd.sh laesst NavActiveIgnore.jar mit Zusaetzen weg, weil rgd_hook.jar dieselben Klassen ersetzt. Ohne
+# Abbiegehinweise gehoert sie wieder dazu.
+N=${LSDJARS:-/mnt/app/eso/hmi/lsd/jars}/NavActiveIgnore.jar
+if [ -f "$PERS/aus_pfeile" ] && [ -f "$N" ]; then L=$L:$N; fi
 W=$((V+1))
 echo "$W" > "$PERS/hmi_versuche" 2>/dev/null
 X=""; IFS= read -r X < "$PERS/hmi_versuche"

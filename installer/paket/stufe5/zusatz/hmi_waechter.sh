@@ -42,16 +42,18 @@ AN() {   # AN <programm>: startet es, setzt N
     N=$!
 }
 M=""; C=""; K=""; FM=0; FC=0; PM=0; PC=0
+# Auswahl gilt ab dem Start: Zeichner nur fuer angewaehlte Teile
+WM=1; [ -f "$PERS/aus_pfeile" ] && WM=0; WC=1; [ -f "$PERS/aus_zeiger" ] && WC=0
 ende() { trap - 2 15; for p in "$M" "$C" "$K"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done; rm -f "$PF"; exit 0; }
 trap ende 2 15
 while [ -f "$FREI" ]; do
     if [ -n "$M" ] && ! lebt "$M"; then wait "$M" 2>/dev/null; M=""; FM=$((FM+1)); [ "$FM" -le 5 ] && melde "maneuver_render beendet ($FM)"; [ $((FM%5)) = 0 ] && PM=60; fi
     if [ -n "$C" ] && ! lebt "$C"; then wait "$C" 2>/dev/null; C=""; FC=$((FC+1)); [ "$FC" -le 5 ] && melde "cursor_render beendet ($FC)"; [ $((FC%5)) = 0 ] && PC=60; fi
-    if [ -z "$M" ]; then if [ "$PM" -gt 0 ]; then PM=$((PM-1)); else AN maneuver_render; M=$N; fi; fi
-    if [ -z "$C" ]; then if [ "$PC" -gt 0 ]; then PC=$((PC-1)); else AN cursor_render; C=$N; fi; fi
+    if [ "$WM" = 1 ] && [ -z "$M" ]; then if [ "$PM" -gt 0 ]; then PM=$((PM-1)); else AN maneuver_render; M=$N; fi; fi
+    if [ "$WC" = 1 ] && [ -z "$C" ]; then if [ "$PC" -gt 0 ]; then PC=$((PC-1)); else AN cursor_render; C=$N; fi; fi
     # Karte: karte.sh endet von selbst, wenn sie abgeschaltet wird
     if [ -n "$K" ] && ! lebt "$K"; then wait "$K" 2>/dev/null; K=""; fi
-    if [ -z "$K" ] && [ -f "$APP/altscreen_inject" ] && [ ! -f "$PERS/karte_aus" ]; then sh "$Z/karte.sh" < /dev/null > /dev/null 2>&1 & K=$!; fi
+    if [ "$WM" = 1 ] && [ -z "$K" ] && [ -f "$APP/altscreen_inject" ] && [ ! -f "$PERS/karte_aus" ]; then sh "$Z/karte.sh" < /dev/null > /dev/null 2>&1 & K=$!; fi
     sleep 5
 done
 ende
