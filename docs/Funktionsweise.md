@@ -23,11 +23,31 @@ Technischer Überblick, Stand 26.12.2026. Einzelheiten und Messungen: `Installer
 | --- | --- | --- |
 | `rgd_hook.jar`, `maneuver_render` | Abbiegehinweise in Virtual Cockpit und HUD | top11r |
 | `altscreen_render`, `karte.sh` | CarPlay-Karte im Virtual Cockpit | top11r / eigen |
-| `touch_cursor.jar`, `cursor_render` | Zeiger und Zweifinger-Gesten | top11r |
+| `wcp_karte.jar` | Zoom mit dem Lenkradrädchen; beantwortet die Zoomaufträge des Virtual Cockpits (`java/hmi_zusatz/karte/`) | eigen |
+| `touch_cursor.jar`, `cursor_render` | Zeiger und Zweifinger-Gesten | top11r; `cursor_render` für Breitbild angepasst |
 | `coverart_hook.jar` | Album-Cover | top11r |
 | `carplay_hooks.jar` | Verteiler für Tasten und Touch-Fläche, um die Stationstasten ergänzt | top11r / eigen |
 | `wcp_tasten.jar` | Tasten 1–8 (`java/hmi_zusatz/`) | eigen, ändert `PresetManager` |
 | `wcp_frist.jar` | Wartezeiten und Zustimmung (`java/hmi_zusatz/frist.py`) | eigen, ändert Zahlenwerte in drei Audi-Klassen |
+| `wcp_bus.jar` | gemeinsame Klassen für die Verbindung zum Modul, damit jeder Teil einzeln abwählbar ist | aus top11r |
+| `menue/` | Seite `carplay_drahtlos`: Auswahl, Status, Protokoll | eigen |
+
+### Auswahl
+
+`menue/auswahl.sh` schreibt die Seite nach `/mnt/persist/carplay/menue.esd`; das grüne Menü liest sie bei jedem Öffnen. Die Auswahl steht als
+kleine Dateien in `/mnt/persist/carplay/` (`aus_pfeile`, `aus_zeiger`, `aus_tasten`, `aus_cover`, `karte_aus`, `breitbild`) und gilt ab dem
+nächsten Start. `hmi_jars.sh` lädt nur die Jars der angewählten Teile.
+
+### Breitbild
+
+Das Modul setzt vor der Anmeldung des Bildschirms die Bildgröße, die das iPhone liefern soll (`hook/display/breitbild.c`). Das Fenster bleibt
+1024×480, der Videochip verkleinert das Bild darauf. Der Nachrüstbildschirm zieht es danach um den Faktor 1,25 in die Breite. `cursor_render`
+zeichnet den Zeiger deshalb um denselben Faktor schmaler; die Bildgröße gibt ihm `hmi_waechter.sh` als `CP_BREITBILD` mit.
+
+### Zoom im Virtual Cockpit
+
+Das Virtual Cockpit schickt beim Drehen einen Auftrag (BAP MapScale) und erwartet eine Antwort. Bleibt sie aus, wiederholt es ihn fünfmal und
+hält die Navigation dann für nicht verfügbar. Ab Werk antwortet die Oberfläche nur mit sichtbarer Audi-Karte; `wcp_karte.jar` antwortet selbst.
 
 ### CarPlay-Karte
 
