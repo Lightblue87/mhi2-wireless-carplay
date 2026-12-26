@@ -59,18 +59,15 @@ git apply ../patches/0001-mhi2-k3346.patch
 
 Die aktuellen Bauaufrufe stehen in `tools/bauen_mhi2.sh` und `java/hmi_zusatz/`; benötigt werden eine separat eingerichtete QNX-6.5-ARMv7-Toolchain und eigene passende Firmwaredateien. Der ältere Text `docs/BAUANLEITUNG_MHI2.md` ist als historischer Entwurf gekennzeichnet. Für das Zusammenstellen eines SD-Pakets: [PAKET_ERSTELLEN.md](docs/PAKET_ERSTELLEN.md).
 
-## Was absichtlich fehlt
+## GitHub-Download und fertiges SD-Paket
 
-Das Repo ist allein nicht lauffähig. Nicht enthalten sind:
+GitHub liefert Quellcode, Installationsskripte, Vorlagen und Prüflisten. Für die SD-Karte müssen außerdem die passenden gebauten Programme und Bibliotheken, die JARs und Zeichenprogramme für Stufe 5 sowie benötigte Dateien aus der eigenen Audi/Harman-Firmware ergänzt werden. Dazu gehören die vorgesehenen Fassungen von `btstack`, `smartphone_integrator` und `lsd.sh` sowie die passende SI-Konfiguration. Der vorhandene `dio_manager` bleibt auf dem MMI und muss nicht auf die SD-Karte kopiert werden.
 
-- Programme, Startskripte und Konfigurationen von Audi/Harman, auch in geänderter Form
-  (`btstack`, `smartphone_integrator`, `dio_manager`, `lsd.sh`, …; von `lsd.sh` nur die eigene Änderung als Patch)
-- Programme und Jars aus [top11r/mhi2-aug22-carplay](https://github.com/top11r/mhi2-aug22-carplay), die Stufe 5 mitbenutzt.
-  Deren Lizenz erlaubt die Weitergabe nur vollständig und unverändert.
-- gebaute Binärdateien, QNX-Dateien, MFi-Schlüssel
-- Sicherungen, Geräteprotokolle und persönliche Daten
+Das **lokal erstellte `CarPlay-SD-Ergaenzung.zip`** enthält die geprüften Installationsdateien und die Menüdateien für die jeweilige M.I.B.-Karte. Wenn das Paket bereits vollständig vorliegt, kannst du seinen Inhalt nach der SD-Karten-Anleitung auf eine bestehende M.I.B.-Karte kopieren. Für diesen Schritt brauchst du keine QNX-Entwicklungsumgebung. [SD-Karten-Anleitung](docs/SD_KARTE.md)
 
-Die Prüflisten (`*.lst`) nennen Größe und SHA-256 der fehlenden Dateien.
+Wer mit dem GitHub-Download beginnt, kann die benötigten Dateien und ihre Zielpfade nachschlagen. Das Paketwerkzeug prüft die in den `*.lst` erfassten Dateien anhand von Größe und SHA-256 und meldet fehlende oder abweichende Dateien. [Dateiliste](docs/DATEIEN_SD.md) · [Paket erstellen](docs/PAKET_ERSTELLEN.md)
+
+QNX-SDK, MFi-Schlüssel, Gerätesicherungen, Protokolle und persönliche Daten gehören nicht in den GitHub-Download. Das vollständige SD-Paket wird lokal erstellt.
 
 ## Lizenz
 
