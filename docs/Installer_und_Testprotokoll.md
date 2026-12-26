@@ -844,9 +844,9 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Achtung: `lsd.sh.*` enthaelt als Audi-Platzhalter eine FIN und IMSI (keine echten Daten). Diese Dateien nie bereinigen, die Pruefsummen muessen stimmen.
 
 ### Breitbild am Geraet und runder Zeiger (26.12.2026, ab 19:39 Uhr)
-- Einbau ueber die M.I.B.-Seite vollstaendig, Auswahlseite benutzt. Mirko (mit Fotos): Breitbild geht, fuenf statt vier App-Spalten, Proportionen richtig, deutlich schaerfer. Gewaehlte Groesse (1280/1536/1920) noch nicht bekannt. Die Annahme "keine hoehere Schaerfe" ist damit im Eindruck widerlegt, Ursache offen.
+- Einbau ueber die M.I.B.-Seite vollstaendig, Auswahlseite benutzt. Mirko (mit Fotos): Breitbild geht, fuenf statt vier App-Spalten, Proportionen richtig, deutlich schaerfer. Gewaehlte Groesse: 1280x480. Die Annahme "keine hoehere Schaerfe" ist damit im Eindruck widerlegt, Ursache offen.
 - Zeiger war ein liegendes Ei: `cursor_render` zeichnet fuer 1024x480, der Bildschirm zieht um 1,25 in die Breite (auch ohne Breitbild). Neu: `arbeit/zeiger/` (Quelle top11r, GPL-3.0, geaendert: `cursor_overlay_set_picture`), Faktor aus der Umgebung `CP_BREITBILD`, die `hmi_waechter.sh` aus `/mnt/persist/carplay/breitbild` setzt. Ohne Breitbild unveraendert. Mitte und Hoehe bleiben. Vorherige Fassung: `arbeit/release/zeiger_vor_rund/`.
 - Bauen: Bauanfrage, die mit `zeiger` beginnt, baut nur dieses Programm.
 - Geprueft: Lukas Zeichentest, Rundheit fuer alle Groessen und unbrauchbare Angaben, gleiche Bibliotheken und Bauart wie zuvor, Einbau/Aktualisieren/Rueckweg, Start mit und ohne Breitbild. Nicht am Geraet.
 - STATUS meldete direkt nach dem Einbau drei Zeichenprogramme als Fehler (sie werden beim Einbau beendet). Jetzt Merker `/tmp/wcp_neustart` bis zum Neustart.
-- Rueckmeldung Mirko 19:55 Uhr: Selbststart jetzt zuverlaessig, Zoom mit der Walze zuverlaessig, Breitbild funktioniert. Ohne Protokoll, nur nach Augenschein. Noch offen: runder Zeiger, gewaehlte Bildgroesse, langes Stehen, Kabel, zweites iPhone.
+- Rueckmeldung Mirko 19:55 Uhr: Selbststart jetzt zuverlaessig, Zoom mit der Walze zuverlaessig, Breitbild funktioniert. Ohne Protokoll, nur nach Augenschein. Noch offen: runder Zeiger, die Groessen 1536 und 1920, langes Stehen, Kabel, zweites iPhone.
