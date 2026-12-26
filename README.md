@@ -7,14 +7,17 @@ dieses Repo enthält die Anpassungen für das ältere MHI2.
 > **Privates Projekt für ein einzelnes Fahrzeug.** Eingriffe ins Steuergerät können es unbrauchbar machen.
 > Keine Gewähr, keine Freigabe für andere Firmware-Stände.
 
+**Benutzen:** [docs/Anleitung.md](docs/Anleitung.md) · **Technik:** [docs/Funktionsweise.md](docs/Funktionsweise.md)
+
 ## Stand 26.12.2026
 
 | Teil | Stand |
 | --- | --- |
 | Bild, Musik, Navi-Ansagen, Siri, Quellenwechsel (drahtlos) | am Auto bestätigt |
-| Selbststart ohne SD-Karte (Stufe 4) | eingebaut; beim ersten Lauf kam CarPlay nicht zustande. Korrektur gebaut, am Auto noch nicht bestätigt |
+| Selbststart ohne SD-Karte (Stufe 4) | eingebaut, startet aber nicht zuverlässig. Korrektur gebaut, am Auto noch nicht bestätigt |
 | Abbiegehinweise im Virtual Cockpit und HUD, Zeiger über die Touch-Fläche, Tasten 1–8, Album-Cover (Stufe 5) | am Rechner geprüft, noch nicht am Auto |
 | CarPlay-Karte im Virtual Cockpit (Stufe 5) | am Rechner geprüft, noch nicht am Auto |
+| Längere Wartezeit und bleibende Zustimmung (Stufe 5) | am Rechner geprüft, noch nicht am Auto |
 | Auflösung 1920×720 (Nachrüst-Bildschirm) | nur Konzept |
 
 ## Inhalt
@@ -23,11 +26,11 @@ dieses Repo enthält die Anpassungen für das ältere MHI2.
 | --- | --- |
 | `patches/` | alle Änderungen gegen Lukas Commit `ac6817a38d68e34a8e8d38f08e84f2a08644af89` |
 | `installer/` | Skripte für M.I.B. („Run Custom Script“), Einbau und Rückweg je Stufe, Startschutz, Prüflisten |
-| `java/` | Zusätze für die Audi-Oberfläche (Stationstasten) |
+| `java/` | Zusätze für die Audi-Oberfläche (Stationstasten, Wartezeiten) |
 | `tools/`, `tests/` | Analyse- und Prüfwerkzeuge |
-| `docs/` | Erkenntnisse, Bauanleitung, Testprotokoll, Konzepte |
+| `docs/` | Anleitung, Funktionsweise, Erkenntnisse, Bauanleitung, Testprotokoll, Konzepte |
 
-Einstieg: `docs/Installer_und_Testprotokoll.md` (fortlaufend, neueste Abschnitte unten).
+Der Verlauf aller Tests steht in `docs/Installer_und_Testprotokoll.md` (neueste Abschnitte unten).
 Ältere Abschnitte in `docs/` können überholt sein.
 
 ## Bauen

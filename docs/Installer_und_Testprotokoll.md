@@ -797,3 +797,12 @@ Die CarPlay-Karte im VC ist inzwischen Teil von Stufe 5 (siehe unten).
 - Geprueft am Rechner: Bildweg gegen nachgebildeten Zeichner (140 Bilder, Neustart des Zeichners, Schluesselbild-Wunsch), Merkdateien, Einbau/Rueckweg, Startschutz, Zeichner-Abstuerze, Schalterstellungen. NICHT geprueft: ob das iPhone den zweiten Strom drahtlos oeffnet, ob zwei Dekoder zugleich laufen, WLAN-Reserve fuer beide Bilder.
 
 - 26.12.2026, 15:27 Uhr: STUFE_5_EINBAU nach Freigabe durch Mirko auf der Karte gesetzt (laeuft beim zweiten Skriptstart, nach STUFE_4_EINBAU).
+
+### Erneute Rueckfrage und "nur Bluetooth" (26.12.2026, ca. 16:55 Uhr)
+
+- Beobachtung Mirko, noch mit der ersten Fassung von Stufe 4 (Karte war seit 14:26 nicht im MMI): einmal Rueckfrage, danach CarPlay ok; beim naechsten Mal kein CarPlay, Ton nur ueber Bluetooth. Protokolle dazu gibt es nicht.
+- Belegt aus den HMI-Klassen (MU1438, TMDeviceControl/AutomaticDeviceActivator): Zustimmung wird immer gespeichert, danach verbindet die HMI beim Erkennen des Telefons selbst. Sie wartet 14 s auf "verbunden" und 10 s auf "gestartet"; danach Abbruch ohne neuen Versuch. Kommt "gestartet" spaeter (Lauf 1: 31 s), wird es verworfen: das iPhone sendet, die HMI bleibt bei Bluetooth.
+- Belegt: Status 6 (FAILED_NO_CARPLAY_DEVICE) loescht die gespeicherte Zustimmung. Vermutung: der Smartphone-Dienst meldet ihn nach einem missglueckten Start, daher die erneute Frage. Nicht am Geraet gemessen.
+- Neu in Stufe 5: `wcp_frist.jar` (`arbeit/java/hmi_zusatz/frist.py`), drei Klassen mit geaenderten Zahlen: beide Wartezeiten 45 s, Status 6 loescht die Zustimmung nicht mehr. Gilt auch fuer Kabel und Android Auto (dort nur laengeres Warten im Fehlerfall). Verweise und Klassenvergleich geprueft, Einbau/Rueckweg/Startschutz im Pruefstand mit sechs Jars ok.
+- STUFE_4_EINBAU ist nicht mehr noetig: STUFE_5_EINBAU tauscht dieselben Dateien, der Starter ist schon die neue Fassung. STUFE_5_EINBAU liegt als `.wartet` auf der Karte, bis Mirko der Ergaenzung zustimmt.
+- 26.12.2026, 16:43 Uhr: Mirko hat der Ergaenzung zugestimmt ("ja alles auf die karte"). STUFE_5_EINBAU gesetzt, STUFE_4_EINBAU auf .nicht_noetig umbenannt, STUFE_4_STATUS bleibt fuer den zweiten Lauf.

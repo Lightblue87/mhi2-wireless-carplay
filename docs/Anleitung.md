@@ -1,0 +1,152 @@
+# Anleitung: Wireless CarPlay im Audi MMI (MHI2, K3346)
+
+Stand 26.12.2026. Gilt nur für das MMI mit Firmware **MHI2_ER_AUG22_K3346** (MU1438), für das dieses Projekt gebaut wurde.
+Was am Auto schon bestätigt ist und was nicht, steht in Abschnitt 8.
+
+## 1. Das Wichtigste vorab
+
+- Jeder Schritt läuft über die M.I.B.-SD-Karte. Eine Konsole ist nicht nötig.
+- Welcher Schritt läuft, bestimmt eine **leere Markierungsdatei** im Ordner `mod/wcp/` auf der Karte. Immer nur eine setzen, außer es steht hier anders.
+- Während ein Skript läuft: **nicht „Zurück“ drücken, Karte nicht ziehen, Zündung nicht ausschalten.**
+- Den Hinweis „Fahrbereitschaft herstellen“ vor dem Start des Skripts wegdrücken.
+- Jede Datei wird vor und nach dem Austausch geprüft. Passt etwas nicht, bricht das Skript ab.
+- Einrichten und Testen nur im Stand.
+
+## 2. Voraussetzungen
+
+- M.I.B. ist auf dem MMI eingerichtet, die SD-Karte enthält M.I.B. und den Ordner `mod` dieses Projekts.
+- Der WLAN-Hotspot des MMI ist **eingeschaltet**. Ohne ihn gibt es kein drahtloses CarPlay.
+- Das iPhone ist per Bluetooth mit dem MMI gekoppelt, Bluetooth, WLAN und Siri sind am iPhone an.
+- Das iPhone ist nicht gleichzeitig mit einem anderen drahtlosen CarPlay-Gerät verbunden (zum Beispiel einem Nachrüst-Display).
+
+Dieses Repo enthält nur Skripte und eigenen Quellcode. Die Audi-Dateien, die gebauten Programme und die Teile von top11r fehlen
+absichtlich; ohne sie brechen die Skripte ab. Die `*.lst`-Dateien nennen Größe und Prüfsumme jeder fehlenden Datei.
+
+## 3. Ein Skript starten
+
+1. SD-Karte ins MMI stecken, Zündung an, warten, bis das MMI vollständig hochgefahren ist.
+2. Green Menu (GEM) öffnen → M.I.B. → Advanced Settings → **Run Custom Script**
+   (ältere M.I.B.-Fassungen: „Run individual script“).
+3. Warten, bis „Fertig“ oder „!! Abgebrochen“ erscheint. Das Protokoll liegt danach in `mod/wcp/…_letzter_lauf.log`.
+4. Nach einem Einbau oder Rückweg das MMI neu starten.
+
+Eine Markierung setzen: am Rechner in `mod/wcp/` eine leere Datei mit genau dem Namen aus Abschnitt 6 anlegen, ohne Endung wie `.txt`.
+Einbau-Markierungen heißen nach einem erfolgreichen Lauf `….erledigt`; Rückweg- und Status-Markierungen bleiben liegen und müssen
+danach von Hand entfernt werden.
+
+## 4. Einbau
+
+### Von Grund auf
+
+Reihenfolge der Markierungen, jeweils mit Neustart des MMI danach:
+
+| Schritt | Markierung | Wirkung |
+| --- | --- | --- |
+| 1 | `STUFE_1B_EINBAU` | Bluetooth-Programm kann CarPlay ankündigen |
+| 2 | `STUFE_3A_EINBAU` | Starter für den Smartphone-Dienst; Verhalten bleibt noch wie ab Werk |
+| 3 | `STUFE_3B_EINBAU` | Startkette, Dienst und CarPlay-Modul |
+| 4 | `STUFE_4_EINBAU` | CarPlay startet bei jedem Hochfahren ohne SD-Karte |
+| 5 | `STUFE_5_EINBAU` | Zusätze: Navi und Karte im Virtual Cockpit, HUD, Zeiger, Tasten, Album-Cover, längere Wartezeit |
+
+### Aktualisieren
+
+Ist Stufe 4 schon eingebaut, genügt `STUFE_5_EINBAU`. Der Lauf tauscht zuerst geänderte Dateien der Startkette aus und baut dann
+die Zusätze ein.
+
+### Nach dem Einbau von Stufe 5
+
+1. MMI neu starten.
+2. **Bleibt der Bildschirm schwarz: MMI noch einmal neu starten.** Dann startet von selbst die originale Audi-Oberfläche.
+3. CarPlay-Frage einmal bestätigen.
+
+## 5. Benutzung
+
+- **Verbinden:** Zündung an, iPhone in der Nähe. Beim ersten Mal fragt das MMI, ob CarPlay benutzt werden soll. Danach soll CarPlay
+  von selbst starten. Direkt nach dem Hochfahren kann das über eine halbe Minute dauern.
+- **Startet es nicht von selbst:** das iPhone im MMI in der Geräteverwaltung (Smartphone-Verbindung) antippen.
+- **Ton:** CarPlay ist eine eigene Quelle. Musik, Navi-Ansagen und Siri laufen getrennt, wie per Kabel.
+
+Mit Stufe 5 kommen dazu:
+
+| Funktion | Bedienung |
+| --- | --- |
+| Karte im Virtual Cockpit | Navi-Ansicht wählen. Apple Karten oder Google Maps, je nachdem, was auf dem iPhone aktiv ist |
+| Karte zoomen | linkes Lenkradrädchen drehen |
+| Zwischen CarPlay- und Audi-Karte wechseln | linkes Lenkradrädchen lang drücken |
+| Abbiegehinweise | Zielführung auf dem iPhone starten; Pfeil und Entfernung im Virtual Cockpit und im HUD. Mit Apple Karten und Google Maps |
+| Zeiger | mit dem Finger über die Touch-Fläche des Drehreglers; geklickt wird mit **Druck auf den Drehregler**, nicht durch Antippen |
+| Zoomen und Schieben in CarPlay | zwei Finger auf der Touch-Fläche |
+| Tasten 1–8 | öffnen die hinterlegte App, solange CarPlay auf dem Bildschirm ist. Sonst behalten sie ihre Audi-Funktion |
+| Album-Cover | erscheint bei der Wiedergabe im Virtual Cockpit |
+
+### Tasten 1–8 belegen
+
+Belegung in `mod/wcp/stufe5/tasten.conf` ändern, `STUFE_5_TASTEN` setzen, Skript starten. Sie gilt ab dem nächsten Tastendruck.
+
+```
+1=com.apple.Maps
+2=com.apple.Music
+3=com.apple.mobilephone
+4=com.apple.MobileSMS
+5=net.whatsapp.WhatsApp
+6=com.spotify.client
+7=com.google.Maps
+8=com.apple.podcasts
+ueberall=0
+```
+
+Eine Taste ohne Eintrag behält ihre Audi-Funktion. Mit `ueberall=1` wechseln belegte Tasten auch aus der Audi-Oberfläche zu CarPlay.
+
+## 6. Alle Markierungen für den Alltag
+
+| Markierung | Wirkung |
+| --- | --- |
+| `STUFE_4_STATUS` | liest nur: Zustand und Protokolle sammeln. **Vorher nicht neu starten**, sonst sind die Protokolle weg |
+| `STUFE_4_AUS` | Wireless CarPlay ausschalten, Dateien bleiben. Wieder ein: `STUFE_4_EINBAU` |
+| `STUFE_5_EINBAU` | Zusätze einbauen oder aktualisieren |
+| `STUFE_5_TASTEN` | Tastenbelegung übernehmen |
+| `STUFE_5_KARTE_AUS` / `STUFE_5_KARTE_AN` | nur die CarPlay-Karte im Virtual Cockpit ab- oder einschalten |
+| `STUFE_5_RUECKWEG` | alle Zusätze der Oberfläche entfernen |
+| `STUFE_3A_RUECKWEG`, `STUFE_3B_RUECKWEG`, `STUFE_1B_RUECKWEG` | siehe Abschnitt 7 |
+| keine Markierung | allgemeine Zustandsprüfung, ändert nichts |
+
+Liegen mehrere Markierungen auf der Karte, läuft pro Skriptstart nur eine. Vorrang haben `STUFE_5_RUECKWEG`, `STUFE_3B_RUECKWEG`,
+`STUFE_4_AUS`, `STUFE_4_EINBAU`, `STUFE_5_EINBAU` (in dieser Reihenfolge); `STUFE_4_STATUS` kommt danach.
+
+## 7. Ausbauen
+
+Vollständig zurück auf den Werksstand, **in dieser Reihenfolge**, immer nur eine Markierung auf der Karte und nach jedem Schritt das
+MMI neu starten:
+
+1. `STUFE_5_RUECKWEG`
+2. `STUFE_3A_RUECKWEG`
+3. `STUFE_3B_RUECKWEG`
+4. `STUFE_1B_RUECKWEG`
+
+Die einzelnen Rückwege sind im Prüfstand am Rechner getestet, der vollständige Ausbau am Auto noch nicht.
+
+## 8. Was ist bestätigt?
+
+| Funktion | Stand |
+| --- | --- |
+| Bild, Musik, Navi-Ansagen, Siri, Quellenwechsel | am Auto bestätigt |
+| Start ohne SD-Karte | am Auto eingebaut, aber unzuverlässig; Korrektur ist gebaut und noch nicht bestätigt |
+| alles aus Stufe 5 | nur am Rechner geprüft |
+| CarPlay per Kabel nach dem Einbau, zweites iPhone, Verhalten nach Standby | nicht getestet |
+| Auflösung 1920×720 | noch nicht gebaut, nur Konzept |
+
+## 9. Wenn etwas nicht geht
+
+| Problem | Was tun |
+| --- | --- |
+| Schwarzer Bildschirm nach Stufe 5 | MMI noch einmal neu starten. Lief die Oberfläche mit den Zusätzen schon einmal, greift der Schutz erst nach drei misslungenen Starts in Folge |
+| CarPlay erscheint nicht | Hotspot im MMI an? iPhone mit einem anderen CarPlay-Gerät verbunden? Sonst iPhone in der Geräteverwaltung antippen |
+| Ton nur über Bluetooth | CarPlay ist nicht zustande gekommen: iPhone in der Geräteverwaltung antippen |
+| MMI fragt jedes Mal neu | mit Stufe 5 behoben (noch nicht bestätigt); vorher jedes Mal bestätigen |
+| iPhone öffnet eine Anmeldeseite für das WLAN | Seite schließen, das WLAN aber nicht trennen |
+| Karte im Virtual Cockpit ruckelt oder stört CarPlay | `STUFE_5_KARTE_AUS` |
+| Skript meldet „Abgebrochen“ | nichts wiederholen, Meldung fotografieren, Protokoll auf der Karte ansehen |
+
+Zur Fehlersuche: Problem herbeiführen, **ohne Neustart** `STUFE_4_STATUS` laufen lassen und
+`mod/wcp/stufe4_status_letzter_lauf.log` auswerten. Der Filter blendet Adressen, Netznamen, Straßen und Titel aus; vor dem
+Weitergeben trotzdem durchsehen.
