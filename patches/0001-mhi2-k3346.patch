@@ -1,0 +1,3621 @@
+diff --git a/deploy/binpatch/btstack_patcher.py b/deploy/binpatch/btstack_patcher.py
+index 21f0345..33bc4d7 100644
+--- a/deploy/binpatch/btstack_patcher.py
++++ b/deploy/binpatch/btstack_patcher.py
+@@ -35,8 +35,8 @@ except ImportError:
+ 
+ GRAFT_MAGIC = 0x58475442  # 'BTGX'
+ GRAFT_ABI = 2
+-HOOK_OP_EXPECTED = 0xE5D53764      # ldrb r3, [r5, #0x764]
+-EIR_HOOK_OP_EXPECTED = 0xE5C6040C  # strb r0, [r6, #0x40c]
++HOOK_OP_EXPECTED = 0xE5D536D0      # ldrb r3, [r5, #0x6d0]
++EIR_HOOK_OP_EXPECTED = 0xE5C603F8  # strb r0, [r6, #0x3f8]
+ 
+ PLT_NAMES = (
+     'pthread_create', 'socket', 'connect', 'poll', 'send', 'recv',
+@@ -53,8 +53,8 @@ SDK_ORDER = (
+ # (name, target_byte_offset_in_sig, raw_arm_words_hex)
+ # B/BL/BLX-imm (bits 27..25 == 101) and PC-relative LDR/STR (Rn == 15) are masked automatically.
+ BT_SIGS = (
+-    ('HOOK', 8, '010053e3650000da6437d5e5000053e30900000a060094e7f833d0e1030053e3'),
+-    ('EIR_HOOK', 8, '0710a0e10020a0e10c04c6e50000a0e3b0ca02eb088094e7f833d8e1010053e3'),
++    ('HOOK', 8, '010053e3650000dad036d5e5000053e30900000a060094e7f833d0e1030053e3'),
++    ('EIR_HOOK', 8, '0710a0e10020a0e1f803c6e50000a0e3b0ca02eb088094e7f833d8e1010053e3'),
+     ('sdk_lock', 0, '10402de908d04de291ffffeb68c09fe50cc08fe004e090e50040a0e100005ee30800000a0e00a0e19173faeb000050e30100001a08d08de21080bde808d08de21040bde84b76faea30109fe50e00a0e12c209fe53a30a0e304e08de501108ce0'),
+     ('sdk_unlock', 0, '10402de908d04de2b4ffffeb68c09fe50cc08fe004e090e50040a0e100005ee30800000a0e00a0e1be75faeb000050e30100001a08d08de21080bde808d08de21040bde8c273faea30109fe50e00a0e12c209fe53b30a0e304e08de501108ce0'),
+     ('sdp_query', 0, '70402de9016071e20060a0330040a0e108d04de20150a0e141a502eb000054e3'),
+diff --git a/deploy/binpatch/si_wireless_patcher.py b/deploy/binpatch/si_wireless_patcher.py
+index 7eda899..3c5c270 100644
+--- a/deploy/binpatch/si_wireless_patcher.py
++++ b/deploy/binpatch/si_wireless_patcher.py
+@@ -41,6 +41,13 @@ REARM_POST = binascii.unhexlify('08c08ce204e08de508b08de500c08de5')
+ 
+ JOB_PROLOGUE = binascii.unhexlify('10402de90040a0e1080090e5')
+ 
++# Zielprofil. Standard 'mhi2q' = Lukas Original. Ein MHI2-Paket legt si_profile.py mit
++# SI_PROFILE = 'mhi2-k3346' daneben (MU1438, MHI2_ER_AUG22_K3346).
++try:
++    from si_profile import SI_PROFILE
++except ImportError:
++    SI_PROFILE = 'mhi2q'
++
+ SI_SIGS = (
+     ('prepare', 'f04f2de9286090e50050a0e16cd04de20170a0e10600a0e1d81496e535a5ffeb303095e5b0439fe5'),
+     ('cleanup', 'f04f2de9286090e50040a0e1f4d04de20190a0e10600a0e1d81496e502a0a0e14ea6ffeb303094e5'),
+@@ -61,6 +68,45 @@ SI_SIGS = (
+     ('listener_dispatch', 'dc0040e2ffffffea002092e5efffffea14309fe514209fe503308fe0022093e7082082e2002080e5'),
+ )
+ 
++# MHI2 MU1438 (K3346): Signaturen aus b5_smartphone_integrator an den nach Inhalt bestimmten
++# Stellen (MMI_Erkenntnisse.md, Abschnitt 6). Jede ist im Programm eindeutig.
++SI_SIGS_MHI2_K3346 = (
++    ('prepare', '383090e5f0452de9000053e348439fe54cd04de20050a0e10170a0e104408fe0286090e50600000a'),
++    ('cleanup', '383090e5f04f2de9000053e3c4439fe594d04de20050a0e10180a0e104408fe00270a0e1286090e5'),
++    ('connect', 'f0402de90040a0e10cd04de20160a0e1420f80e20210a0e10270a0e1dc0900eb90509fe505508fe0'),
++    ('carplay_device', '000051e304402de50100a0131000001a80c190e500005ce30c0000da884190e5003094e5003093e5'),
++    ('publish', 'f04f2de961df4de20c889fe5d8308de230308de50150a0e100389fe508808fe0fcc79fe50240a0e1'),
++    ('record_ctor', '70402de9170bdfed0040a0e1020bc0ed0050a0e3200080e2b051c4e10560a0e1b251c4e11450c4e5'),
++    ('upsert', 'f04f2de95fdf4de284689fe5053d8de22c308de50170a0e178389fe506608fe00050a0e170c89fe5'),  # DataProxy::addUniqueID(dp, key, name) bei 0x16bdbc; andere Parameter als MHI2Q
++    ('upsert_commit', 'f0472de90180a0e1801190e5c8d04de29ca29fe50040a0e1000051e30290a0e10aa08fe00d0000da'),
++    ('remove_phone', '802190e5f0472de9000052e30050a0e1f087bdd8880190e5003090e5003093e5030051e10040a003'),
++    ('get_state', '503f90e5080053e3f53f83920000a08302308392030190971eff2fe1fc0040e2ffffffea0130a0e3'),
++    ('enum_conv', '1c309fe5060050e30000a08303308fe0'),
++    ('handler_event', '70402de90040a0e10150a0e1d50500eb082094e5040bd4ed00c095e50010a0e3040bc0ed1cc080e5082080e57040bde8336100ea24309fe524209fe503308fe0'),
++    ('chk_app_dev', 'a4309fe503308fe0030051e301f18f90070000ea1b0000ea0d0000ea000000ea050000ea2c2390e5'),
++    ('chk_app_ok', '203390e5010053e30100000a0000a0e31eff2fe1030051e301f18f90faffffea110000ea0b0000ea'),
++    ('chk_dev_app', '04402de5804190e5000054e31e00000a0030a0e3070000ea88c190e503c19ce700c09ce501005ce1'),
++    ('job_enqueue', '70402de9003050e2a0409fe508d04de20150a0e104408fe00800000a082093e5011042e2050051e3'),
++    ('listener_dispatch', 'dc0040e2ffffffea002092e595ffffeae00040e20b0000ead80040e2090000eab80040e2070000ea'),
++)
++
++SCAN_CLN_MOV = 0xE1A00004    # mov r0, r4 vor handler_kick in cleanup
++SCAN_PREP_SPAN = 0x240
++REARM_APPLY = True
++if SI_PROFILE == 'mhi2-k3346':
++    SI_SIGS = SI_SIGS_MHI2_K3346
++    SCAN_CLN_MOV = 0xE1A00005    # MHI2: cleanup haelt das Objekt in r5
++    SCAN_PREP_SPAN = 0x300       # MHI2: Aufruf liegt weiter hinten
++    # USB-Re-Arm: Stelle 0x18285c gefunden. Der Ersatzbefehl ist nur ein Kandidat
++    # (and r3, r8, r7); Wirkung auf MHI2 unbelegt, daher wird er NICHT angewendet.
++    REARM_PRE = binascii.unhexlify('2314d6e52424d6e5980085e2426e86e2')
++    REARM_OLD = binascii.unhexlify('0030a0e3')
++    REARM_NEW = binascii.unhexlify('073008e0')
++    REARM_POST = binascii.unhexlify('04708de5086086e200608de5eebdfeeb')
++    REARM_APPLY = False
++elif SI_PROFILE != 'mhi2q':
++    raise ValueError('unknown SI_PROFILE %r' % (SI_PROFILE,))
++
+ MASK_R0R3_R12_LR = 0xF | (1 << 12) | (1 << 14)
+ 
+ 
+@@ -255,7 +301,7 @@ def resolve_si(raw):
+ 
+     # 1. USB re-arm site (optional-already-patched check; must match stock OR patched once)
+     rearm_off = find_once_bytes(raw, REARM_PRE + REARM_OLD + REARM_POST)
+-    rearm_needed = True
++    rearm_needed = REARM_APPLY
+     if rearm_off >= 0:
+         rearm_off += len(REARM_PRE)
+     else:
+@@ -418,8 +464,8 @@ def resolve_si(raw):
+                     kicks.add(t)
+         return saw_he, kicks
+ 
+-    saw_he_p, kicks_p = scan_bls(prep_va, 0xE1A00005, 0x240)
+-    saw_he_c, kicks_c = scan_bls(cln_va, 0xE1A00004, 0x240)
++    saw_he_p, kicks_p = scan_bls(prep_va, 0xE1A00005, SCAN_PREP_SPAN)
++    saw_he_c, kicks_c = scan_bls(cln_va, SCAN_CLN_MOV, 0x240)
+     if not (saw_he_p and saw_he_c):
+         return None, 'prepare/cleanup do not both call handler_event'
+     common_kicks = [x for x in kicks_p if x in kicks_c]
+diff --git a/deploy/binpatch/wireless_install.py b/deploy/binpatch/wireless_install.py
+index 5b2c0e5..f6a922f 100644
+--- a/deploy/binpatch/wireless_install.py
++++ b/deploy/binpatch/wireless_install.py
+@@ -38,36 +38,38 @@ except ImportError:
+ # Stock AirPlay 210.81 functions pinned by hook/wireless/stock210_fingerprint.h,
+ # in the same order: (reference address, exported name or None, first 16 bytes).
+ # Entry 0 is HTTPServerCreate and entry 1 the stock HTTP request handler.
++# MHI2 MU1438 (K3346): Adressen und Bytes aus libairplay.so dieser Firmware (sha256 34503a9f...).
++# Eintrag 8: _ScreenSetup ist hier in SessionSetup eingebaut; ersatzweise eine eindeutige Stelle darin.
+ AIRPLAY_210_FUNCS = (
+-    (0x6c324, 'HTTPServerCreate', 'f0452de90cd04de20140a0e100a0a0e1'),
+-    (0x302e0, None, 'f04f2de91c3002e3a1df4de2202002e3'),
+-    (0x6a3cc, 'HTTPMessageReadMessage', 'f0412de9986002e30140a0e10050a0e1'),
+-    (0x7d208, 'SocketWriteData', 'f0412de90260a0e1002092e50050a0e1'),
+-    (0x6b9a4, None, 'f04f2de9c0b090e514d04de2f0319fe5'),
+-    (0x2ebc4, None, 'f0402de9084090e59c519fe514d04de2'),
+-    (0x272b8, 'AirPlayReceiverSessionSetup', 'f04f2de9028b2ded008050e243df4de2'),
+-    (0x26b60, 'AirPlayReceiverSessionTearDown', 'f04f2de9028b2ded006050e244d04de2'),
+-    (0x26f9c, None, 'f04f2de94cd04de234708de224a08de2'),
+-    (0x25278, 'AirPlayReceiverSessionStart', 'f04f2de9028b2ded306a9fe5308a9fe5'),
+-    (0x6a1d0, 'HTTPClientCreateWithSocket', '30402de90cd04de20040a0e104008de2'),
+-    (0x2a9d8, 'AirPlayReceiverSessionScreen_SetSecurityInfo', '70402de9e431d0e5bc409fe510d04de2'),
+-    (0x2b154, 'AirPlayReceiverSessionScreen_ProcessFrames', 'f04f2de9dcd04de20060a0e10100a0e1'),
+-    (0x261c4, None, 'f04f2de9ec149fe584d04de2e8649fe5'),
+-    (0x23948, 'AirPlayReceiverSessionWriteAudio', 'f04f2de90040a0e15fde4de260339fe5'),
+-    (0x7dbac, 'SocketRecvFrom', 'f04f2de94bdf4de20360a0e10040a0e1'),
+-    (0x7da2c, 'NetSocket_ReadInternal', 'f84f2de9006050e20190a0e128a09de5'),
+-    (0x69b50, None, '1c3090e5f0402de9000053e394639fe5'),
+-    (0x31764, 'AirTunesServer_StopAllConnections', '0c309fe50c209fe503308fe0020093e7'),
+-    (0x220d0, 'AirPlayReceiverServerControl', 'f04f2de964419fe564719fe504d04de2'),
+-    (0x201e4, 'AirPlayReceiverServerSetDelegate', '04402de50140a0e110c080e20f00b4e8'),
+-    (0x6c094, 'HTTPServerSetDispatchQueue', '70402de9005051e20040a0e10700000a'),
+-    (0x20d24, 'AirPlayGetFeatures', '68009fe500c0a0e364209fe50c10a0e1'),
++    (0x6629c, 'HTTPServerCreate', 'f0452de90cd04de20140a0e100a0a0e1'),
++    (0x2b9f0, None, 'f04f2de91c3002e3a1df4de2202002e3'),
++    (0x64344, 'HTTPMessageReadMessage', 'f0412de9986002e30140a0e10050a0e1'),
++    (0x77030, 'SocketWriteData', 'f0412de90260a0e1002092e50050a0e1'),
++    (0x6591c, None, 'f04f2de9c0b090e514d04de2f0319fe5'),
++    (0x2a37c, None, 'f0402de9084090e59c519fe514d04de2'),
++    (0x22fe0, 'AirPlayReceiverSessionSetup', 'f04f2de9028b2ded68499fe568399fe5'),
++    (0x22b24, 'AirPlayReceiverSessionTearDown', 'f04f2de9028b2dedb8539fe5b8c39fe5'),
++    (0x23328, None, '10308ae20050a0e10180cae403005ae1'),
++    (0x21368, 'AirPlayReceiverSessionStart', 'f04f2de9028b2dedb8699fe5b8499fe5'),
++    (0x64148, 'HTTPClientCreateWithSocket', '30402de90cd04de20040a0e104008de2'),
++    (0x26468, 'AirPlayReceiverSessionScreen_SetSecurityInfo', '30402de9ec31d0e50cd04de20040a0e1'),
++    (0x26a60, 'AirPlayReceiverSessionScreen_ProcessFrames', 'f04f2de9ecd04de20060a0e10100a0e1'),
++    (0x22214, None, 'f04f2de9ec149fe584d04de2e8649fe5'),
++    (0x1fcd4, 'AirPlayReceiverSessionWriteAudio', 'f04f2de90040a0e15fde4de2c4329fe5'),
++    (0x779d4, 'SocketRecvFrom', 'f04f2de94bdf4de20360a0e10040a0e1'),
++    (0x77854, 'NetSocket_ReadInternal', 'f84f2de9006050e20190a0e128a09de5'),
++    (0x63ac8, None, '1c3090e5f0402de9000053e394639fe5'),
++    (0x2ce74, 'AirTunesServer_StopAllConnections', '0c309fe50c209fe503308fe0020093e7'),
++    (0x1e45c, 'AirPlayReceiverServerControl', 'f04f2de964419fe564719fe504d04de2'),
++    (0x1c6b8, 'AirPlayReceiverServerSetDelegate', '04402de50140a0e110c080e20f00b4e8'),
++    (0x6600c, 'HTTPServerSetDispatchQueue', '70402de9005051e20040a0e10700000a'),
++    (0x1d1f8, 'AirPlayGetFeatures', '68009fe500c0a0e364209fe50c10a0e1'),
+ )
+ # The TXTRecordSetValue("srcvers") call: 16 bytes before the BL, then the 8
+ # bytes at its return address. The BL word itself depends on the layout.
+-AIRPLAY_210_SRCVERS_PRE = 'd4339fe50620a0e3011084e0033084e0'
+-AIRPLAY_210_SRCVERS_POST = '006050e28b00001a'
+-AIRPLAY_210_REF_CALLSITE = 0x211cc
++AIRPLAY_210_SRCVERS_PRE = '10339fe50620a0e3011084e0033084e0'
++AIRPLAY_210_SRCVERS_POST = '006050e21a00001a'
++AIRPLAY_210_REF_CALLSITE = 0x1d658
+ AIRPLAY_PROFILE_MAGIC = 'airplay210-profile 1'
+ AIRPLAY_MAX_BYTES = 4 * 1024 * 1024
+ 
+diff --git a/deploy/smartphone_integrator/carplay_child_mhi2_k3346.json b/deploy/smartphone_integrator/carplay_child_mhi2_k3346.json
+new file mode 100644
+index 0000000..b7b109e
+--- /dev/null
++++ b/deploy/smartphone_integrator/carplay_child_mhi2_k3346.json
+@@ -0,0 +1,22 @@
++{
++  "exec": "carplay_startup.sh",
++  "path": "/mnt/app/root/hooks",
++  "params": "",
++  "envs": [
++    "LD_LIBRARY_PATH=/mnt/app/root/lib-target:/eso/lib:/mnt/app/usr/lib:/mnt/app/armle/lib:/mnt/app/armle/lib/dll:/mnt/app/armle/usr/lib",
++    "IPL_CONFIG_DIR_DIO_MANAGER=/etc/eso/production"
++  ],
++  "startupTimeout": 10000,
++  "stopTimeout": 8000,
++  "watchdogTimeout": 60000,
++  "disableWatchdog": false,
++  "maxSetupRetries": 2,
++  "maxRuntimeRetries": 2,
++  "decoderUse": true,
++  "selfTermination": true,
++  "cleanupScript": "/mnt/app/root/hooks/carplay_cleanup.sh",
++  "skipDeviceTest": false,
++  "retriesBeforeDowntime": 3,
++  "downtime": 30000,
++  "restartDelay": 3000
++}
+diff --git a/hook/altscreen/altscreen_av.c b/hook/altscreen/altscreen_av.c
+index 192692f..1d3ce80 100644
+--- a/hook/altscreen/altscreen_av.c
++++ b/hook/altscreen/altscreen_av.c
+@@ -159,6 +159,10 @@ static int av_negotiate_locked(int fd, uint64_t transaction_deadline) {
+     uint64_t now = alt_timing_now_us(), greeting_deadline;
+     g_transport.wire_v2 = g_transport.status_supported = g_transport.ack_pending = 0;
+     alt_control_reset(&g_transport.control);
++#ifdef ALTAV_RENDER_K3346
++    (void)fd;
++    return 0;                   /* dieser Renderer meldet sich nicht */
++#endif
+     if (!now || now >= transaction_deadline)
+         return 0;
+     /* 250 ms, not 40: on 2026-10-09 the renderer's main thread was 27 ms late
+@@ -338,6 +342,25 @@ static int av_send_record_locked(const uint8_t *buf, uint32_t len, const alt_fra
+     v[1].iov_len = len;
+     return av_write_vectors_locked(v, deadline);
+ }
++#ifdef ALTAV_RENDER_K3346
++/* Kopf und (nur vor dem ersten Schluesselbild) SPS/PPS in einem Puffer, dann das Bild selbst. */
++static int av_send_k3346_locked(const uint8_t *buf, uint32_t len, int mit_config, uint64_t deadline) {
++    static uint8_t kopf[4 + sizeof(((av_transport_state_t *)0)->config)];   /* transport.lock */
++    uint32_t c = mit_config ? g_transport.config_len : 0, n = c + len;
++    struct iovec v[2];
++    kopf[0] = (uint8_t)n;
++    kopf[1] = (uint8_t)(n >> 8);
++    kopf[2] = (uint8_t)(n >> 16);
++    kopf[3] = (uint8_t)(n >> 24);
++    if (c)
++        memcpy(kopf + 4, g_transport.config, c);
++    v[0].iov_base = kopf;
++    v[0].iov_len = 4 + c;
++    v[1].iov_base = (void *)buf;
++    v[1].iov_len = len;
++    return av_write_vectors_locked(v, deadline);
++}
++#endif
+ /* One deadline covers connect, greeting, config replay, header and body. */
+ static int av_send_locked(const uint8_t *buf, uint32_t len, const alt_frame_meta_t *meta) {
+     uint64_t now = alt_timing_now_us(), deadline;
+@@ -352,6 +375,12 @@ static int av_send_locked(const uint8_t *buf, uint32_t len, const alt_frame_meta
+     }
+     if (g_transport.fd < 0)
+         return -1;
++#ifdef ALTAV_RENDER_K3346
++    if (av_send_k3346_locked(buf, len, g_transport.need_config && g_transport.config_len, deadline) != 0)
++        goto fail;
++    g_transport.need_config = 0;
++    return opened;
++#endif
+     if (!meta) {
+         g_transport.wire_v2 = 0;
+         g_transport.status_supported = 0;
+@@ -665,6 +694,9 @@ static void av_request_recovery(uint32_t gen) {
+  * only EOF/error means loss. Silence is a valid static scene. */
+ static void av_idle_tick(uint32_t gen, uint32_t epoch) {
+     int lost = 0;
++#ifdef ALTAV_RENDER_K3346
++    int wunsch = 0;
++#endif
+     unsigned messages = 0;
+     pthread_mutex_lock(&g_transport.lock);
+     if (gen == g_transport.owner_gen && g_transport.fd >= 0) {
+@@ -675,6 +707,18 @@ static void av_idle_tick(uint32_t gen, uint32_t epoch) {
+         } else {
+             struct pollfd p = {g_transport.fd, POLLIN, 0};
+             int ready = poll(&p, 1, 0);
++#ifdef ALTAV_RENDER_K3346
++            /* Jedes Byte vom Renderer heisst: ihm fehlt ein Schluesselbild. */
++            if (ready > 0 && (p.revents & (POLLIN | POLLERR | POLLHUP | POLLNVAL))) {
++                uint8_t weg[64];
++                ssize_t n = recv(g_transport.fd, weg, sizeof(weg), MSG_DONTWAIT);
++                if (n > 0)
++                    wunsch = 1;
++                else if (n == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR))
++                    lost = 1;
++                ready = 0;
++            }
++#endif
+             if (ready > 0 && (p.revents & (POLLIN | POLLERR | POLLHUP | POLLNVAL))) {
+                 while (messages < 8 && !lost) {
+                     unsigned needed = alt_control_needed(&g_transport.control);
+@@ -739,6 +783,14 @@ static void av_idle_tick(uint32_t gen, uint32_t epoch) {
+             av_fail_locked(gen, 1);
+         pthread_mutex_unlock(&g_forward.lock);
+     }
++#ifdef ALTAV_RENDER_K3346
++    if (wunsch && !lost) {
++        pthread_mutex_lock(&g_forward.lock);
++        if (gen == g_forward.generation && epoch == g_forward.epoch && g_forward.open)
++            alt_recovery_fault(&g_forward.recovery, alt_timing_now_us(), 0);
++        pthread_mutex_unlock(&g_forward.lock);
++    }
++#endif
+     av_request_recovery(gen);
+ }
+ static int av_forward_prepared(av_pending_t *p) {
+diff --git a/hook/altscreen/altscreen_av.h b/hook/altscreen/altscreen_av.h
+index fbf1891..220c6f2 100644
+--- a/hook/altscreen/altscreen_av.h
++++ b/hook/altscreen/altscreen_av.h
+@@ -26,7 +26,14 @@
+ #define ALTAV_DEFAULT_HOST "127.0.0.1"
+ /* MUST match altscreen_render's listen port (altscreen_render/protocol.h ALTAV_PORT 19831).
+  * Was 19830 — a mismatch that silently prevented the hook from ever connecting to the renderer. */
++#ifdef CARPLAY_TARGET_MHI2_K3346
++/* altscreen_render von chefranov/top11r (K3346): Anschluss 17111, Datensatz = Laenge (u32, niederwertiges
++ * Byte zuerst) + Annex-B-Bild; SPS/PPS stehen im selben Datensatz vor dem Schluesselbild. */
++#define ALTAV_DEFAULT_PORT 17111
++#define ALTAV_RENDER_K3346 1
++#else
+ #define ALTAV_DEFAULT_PORT 19831
++#endif
+ 
+ /* Configure the decoder-process endpoint (call once at init). */
+ void altav_init(const char *host, int port);
+diff --git a/hook/altscreen/altscreen_hook.c b/hook/altscreen/altscreen_hook.c
+index c4413e4..70ff1a8 100755
+--- a/hook/altscreen/altscreen_hook.c
++++ b/hook/altscreen/altscreen_hook.c
+@@ -354,7 +354,11 @@ static int set_bool(void *d, const char *key, int val)
+  * Display (displaymanager.json id 4).  CarPlay encodes the 111 stream at the size
+  * we advertise here, so this MUST equal the panel. */
+ #define CLUSTER_W       1440
++#ifdef CARPLAY_TARGET_MHI2_K3346
++#define CLUSTER_H       540   /* Kombi-Flaeche beim MHI2 (so auch top11r/mhi2-aug22-carplay) */
++#else
+ #define CLUSTER_H       542
++#endif
+ 
+ /* Physical panel size in millimetres, as widthPhysical/heightPhysical.
+  *
+@@ -428,6 +432,30 @@ static int set_bool(void *d, const char *key, int val)
+  * Centre, 2026-12-07; issue #119). */
+ #define CLASSICSCREEN_SAFE_X    538
+ #define CLASSICSCREEN_SAFE_W    360
++#ifdef CARPLAY_TARGET_MHI2_K3346
++/* Sichere Bereiche, die auf K3346 im Fahrzeug erprobt sind (chefranov/top11r); der klassische
++ * Bereich liegt wegen der Bedingung unten 2 Punkte links der Mitte. */
++#undef FULL_SAFE_X
++#undef FULL_SAFE_Y
++#undef FULL_SAFE_W
++#undef FULL_SAFE_H
++#undef SMALLSCREEN_SAFE_X
++#undef SMALLSCREEN_SAFE_Y
++#undef SMALLSCREEN_SAFE_W
++#undef SMALLSCREEN_SAFE_H
++#undef CLASSICSCREEN_SAFE_X
++#undef CLASSICSCREEN_SAFE_W
++#define FULL_SAFE_X          360
++#define FULL_SAFE_Y          100
++#define FULL_SAFE_W          720
++#define FULL_SAFE_H          280
++#define SMALLSCREEN_SAFE_X   110
++#define SMALLSCREEN_SAFE_Y   100
++#define SMALLSCREEN_SAFE_W   380
++#define SMALLSCREEN_SAFE_H   320
++#define CLASSICSCREEN_SAFE_X 518
++#define CLASSICSCREEN_SAFE_W 400
++#endif
+ typedef char alt_safe_centres_differ[
+     (2 * CLASSICSCREEN_SAFE_X + CLASSICSCREEN_SAFE_W != 2 * FULL_SAFE_X + FULL_SAFE_W &&
+      2 * SMALLSCREEN_SAFE_X + SMALLSCREEN_SAFE_W != 2 * FULL_SAFE_X + FULL_SAFE_W) ? 1 : -1];
+@@ -1084,7 +1112,11 @@ static volatile int g_alt_scale = ALT_SCALE_STANDARD;
+ 
+ static pthread_mutex_t g_alt_cfg_lock = PTHREAD_MUTEX_INITIALIZER;
+ static pthread_cond_t  g_alt_cfg_cond = PTHREAD_COND_INITIALIZER;
++#ifdef CARPLAY_TARGET_MHI2_K3346
++static int g_alt_cfg_received = 1;   /* rgd_hook.jar schickt keine Einstellungen: nicht darauf warten */
++#else
+ static int g_alt_cfg_received = 0;
++#endif
+ static int g_alt_cfg_timed_out = 0;
+ 
+ static int alt_user_enable_get(void) { return __atomic_load_n(&g_alt_user_enable, __ATOMIC_ACQUIRE); }
+@@ -1428,9 +1460,17 @@ static void alt_on_server_info(void *session, void *info)
+ 
+ /* stock session struct offsets (bytes, MU1316 210.81) */
+ #define OFF_SERVER          12    /* session+12  = server*                        */
++#ifdef CARPLAY_TARGET_MHI2_K3346
++/* MU1438 libairplay: AirPlayReceiverSessionSetup liest die Adressfamilie bei 0x2335c aus
++ * session+0x51 und qosDisabled bei 0x23398 aus server+0xc4. Der Sitzungsschluessel wird nur
++ * per Kabel gebraucht; dort laeuft auf MHI2 das Werksprogramm ohne dieses Modul. */
++#define OFF_FAMILY          81
++#define SVR_OFF_QOSDISABLED 196
++#else
+ #define OFF_FAMILY          85    /* session+85  = peerAddr sa_family (u8)         */
+-#define OFF_AESKEY          456   /* session+456 = aesSessionKey                  */
+ #define SVR_OFF_QOSDISABLED 452   /* server+452  = qosDisabled (u8)               */
++#endif
++#define OFF_AESKEY          456   /* session+456 = aesSessionKey                  */
+ #define ALT_STREAM_TYPE     111
+ 
+ /* Exported stock function pointers (resolved lazily via RTLD_DEFAULT).
+@@ -2259,6 +2299,9 @@ static int alt_setup(void *session, void *streamDesc, void *responseParams)
+         use_legacy=0;
+         LOG_INFO(LOG_MODULE,"paired stream 111: fresh authenticated key claimed");
+     }
++#endif
++#ifdef CARPLAY_TARGET_MHI2_K3346
++    if (use_legacy) { err = kUnsupportedErr; goto fail; }
+ #endif
+     if (use_legacy) {
+         derive_aes((const uint8_t *)((char *)session + OFF_AESKEY), 16, (uint64_t)connID, key, iv);
+@@ -2470,6 +2513,50 @@ static void alt_log_phone_features(void *request)
+              n, list, siri ? "PROPOSED" : "not proposed");
+ }
+ 
++#ifdef CARPLAY_TARGET_MHI2_K3346
++/* rgd_hook.jar und altscreen_render (K3346, chefranov/top11r) verstaendigen sich ueber kleine
++ * Dateien in /dev/shmem statt ueber den Bus. Diese Bruecke uebersetzt sie auf Lukas Befehle:
++ *   altscreen_small / altscreen_small_classic -> Sichtbereich Sport / Klassisch
++ *   altscreen_zoom (Summe der Rastungen am linken Lenkradrad) -> Kartenzoom
++ *   altscreen_viewareas vorhanden = das Telefon rueckt die Karte selbst zurecht
++ *   altscreen_peer "1" = das Telefon bekommt das zweite Bild angeboten */
++#ifndef ALT_MERK_DIR
++#define ALT_MERK_DIR "/dev/shmem/"
++#endif
++static pthread_t g_merk_thread;
++static int g_merk_created;
++static volatile int g_merk_stop;
++
++static void alt_merk_schreibe(const char *name, const char *text)
++{
++    char pfad[96];
++    int fd;
++    snprintf(pfad, sizeof(pfad), ALT_MERK_DIR "%s", name);
++    if (!text) { unlink(pfad); return; }
++    fd = open(pfad, O_WRONLY | O_CREAT | O_TRUNC, 0644);
++    if (fd < 0) return;
++    if (text[0]) (void)!write(fd, text, strlen(text));
++    close(fd);
++}
++
++static int alt_merk_zoom(int *wert)
++{
++    char b[24], *ende = NULL;
++    long v;
++    ssize_t n;
++    int fd = open(ALT_MERK_DIR "altscreen_zoom", O_RDONLY);
++    if (fd < 0) return 0;
++    n = read(fd, b, sizeof(b) - 1);
++    close(fd);
++    if (n <= 0) return 0;          /* Java schreibt gerade */
++    b[n] = '\0';
++    v = strtol(b, &ende, 10);
++    if (ende == b || v < -1000000 || v > 1000000) return 0;
++    *wert = (int)v;
++    return 1;
++}
++#endif
++
+ /* SETUP seam (module def's on_setup_response).  The framework owns
+  * AirPlayReceiverSessionSetup; stock handles 100/101/110 and skips 111, then we
+  * negotiate altScreen and bring 111 up ourselves, appending its descriptor to
+@@ -2540,6 +2627,9 @@ static void alt_on_setup_response(hook_setup_ctx_t *setup)
+                         LOG_INFO(LOG_MODULE,
+                                  "control SETUP: response enabledFeatures merged (existing count=%ld) + altScreen + viewAreas",
+                                  curN);
++#ifdef CARPLAY_TARGET_MHI2_K3346
++                        alt_merk_schreibe("altscreen_peer", "1\n");
++#endif
+                     }
+                     if (cf_rel) cf_rel(neg);
+                 }
+@@ -2713,7 +2803,11 @@ enum {
+ };
+ static volatile int g_alt_zone_mode = ALT_ZONE_FULLSCREEN;
+ /* Java's confirmed RGI presentation (CMD_ALT_RGI); selects the Maps cluster URL. */
++#ifdef CARPLAY_TARGET_MHI2_K3346
++static volatile int g_alt_rgi_active = 1;   /* Abbiegehinweise zeigt das Kombi selbst: nur die Karte */
++#else
+ static volatile int g_alt_rgi_active = 0;
++#endif
+ 
+ static int alt_zone_mode_get(void) { return __atomic_load_n(&g_alt_zone_mode, __ATOMIC_ACQUIRE); }
+ static void alt_zone_mode_set(int mode) {
+@@ -3463,6 +3557,45 @@ static void alt_forward_failed(uint32_t gen, void *context)
+     if (!alt_qemu_capture_only()) alt_send_cluster_idr_raw(gen, "coordinated-recovery");
+ }
+ 
++#ifdef CARPLAY_TARGET_MHI2_K3346
++static void *alt_merk_main(void *unbenutzt)
++{
++    int ansicht = 0, zoom = 0, z, bereiche = 0;
++    (void)unbenutzt;
++    (void)alt_merk_zoom(&zoom);
++    alt_merk_schreibe("altscreen_viewareas", NULL);
++    alt_merk_schreibe("altscreen_area", NULL);
++    while (!g_merk_stop) {
++        uint32_t gen = alt_generation_for_session(NULL);
++        int neu = access(ALT_MERK_DIR "altscreen_small", F_OK) == 0 ? ALT_ZONE_SPORTSCREEN
++                : access(ALT_MERK_DIR "altscreen_small_classic", F_OK) == 0 ? ALT_ZONE_CLASSICSCREEN
++                : ALT_ZONE_FULLSCREEN;
++        if (!!gen != bereiche) {
++            bereiche = !!gen;
++            alt_merk_schreibe("altscreen_viewareas", bereiche ? "" : NULL);
++        }
++        if (neu != ansicht) {
++            uint8_t p[3] = { (uint8_t)neu, 250, 0 };
++            ansicht = neu;
++            LOG_WARN(LOG_MODULE, "alt: Kombi-Ansicht -> %s", alt_zone_name(neu));
++            zone_on_cmd(CMD_ALT_ZONE, 0, p, sizeof(p), NULL);
++        }
++        if (alt_merk_zoom(&z) && z != zoom) {
++            int d = z - zoom;
++            uint8_t p[1];
++            zoom = z;
++            if (d > 8) d = 8;
++            if (d < -8) d = -8;
++            p[0] = (uint8_t)(int8_t)d;
++            if (gen) zoom_on_cmd(CMD_ALT_ZOOM, 0, p, sizeof(p), NULL);
++        }
++        usleep(200000);
++    }
++    alt_merk_schreibe("altscreen_viewareas", NULL);
++    return NULL;
++}
++#endif
++
+ static void altscreen_init(void)
+ {
+     g_forward_available = altav_async_start(alt_forward_failed, NULL) == 0;
+@@ -3472,11 +3605,18 @@ static void altscreen_init(void)
+     bus_on(CMD_ALT_ZONE, zone_on_cmd, NULL);
+     bus_on(CMD_ALT_RGI, rgi_on_cmd, NULL);
+     bus_on(CMD_ALT_CFG, cfg_on_cmd, NULL);
++#ifdef CARPLAY_TARGET_MHI2_K3346
++    if (env_on("ALTSCREEN_HANDLE_ALT") && g_forward_available)
++        g_merk_created = pthread_create(&g_merk_thread, NULL, alt_merk_main, NULL) == 0;
++#endif
+     LOG_INFO(LOG_MODULE, "AltScreen injector loaded (control negotiation + self-contained stream 111; cluster ZOOM/ZONE/RGI registered; NIGHT mirrored from stock /info + SetNightMode)");
+ }
+ 
+ static void altscreen_shutdown(void)
+ {
++#ifdef CARPLAY_TARGET_MHI2_K3346
++    if (g_merk_created) { g_merk_stop = 1; pthread_join(g_merk_thread, NULL); g_merk_created = 0; }
++#endif
+     alt_command_worker_shutdown();
+     altav_shutdown();
+ }
+diff --git a/hook/audio/aac_bridge.c b/hook/audio/aac_bridge.c
+index 9668908..e09d95e 100644
+--- a/hook/audio/aac_bridge.c
++++ b/hook/audio/aac_bridge.c
+@@ -19,6 +19,10 @@
+  *
+  * Copyright (c) 2026 LuKa (@LuKa_dev)
+  */
++#ifdef CARPLAY_TARGET_MHI2_K3346
++/* MHI2 hat kein Cinemo: AAC-LC ueber libnvmedia_audio.so (siehe aac_bridge_mhi2.inc). */
++#include "aac_bridge_mhi2.inc"
++#else
+ #include "apac_bridge.h"
+ #include "aac_fifo.h"
+ 
+@@ -464,3 +468,4 @@ const spa_apac_codec_api_t *spa_aac_codec_api(void)
+     };
+     return &api;
+ }
++#endif /* !CARPLAY_TARGET_MHI2_K3346 */
+diff --git a/hook/audio/aac_bridge_mhi2.inc b/hook/audio/aac_bridge_mhi2.inc
+new file mode 100644
+index 0000000..dd72de0
+--- /dev/null
++++ b/hook/audio/aac_bridge_mhi2.inc
+@@ -0,0 +1,258 @@
++/* aac_bridge_mhi2.inc — AAC-LC fuer MHI2 (K3346) ueber NVIDIAs libnvmedia_audio.so.
++ *
++ * Im MHI2 gibt es kein Cinemo. Android Auto (/eso/bin/apps/gal, gal::CNvMediaAudioDecoder)
++ * dekodiert AAC-LC mit NvMediaAudioDecoder*; Aufrufform von dort zurueckgelesen und am Geraet
++ * mit werkzeug/nvaac_probe.c bestaetigt (25.12.2026): Create(4), Einstellblock 0x64 Byte mit
++ * +0x28 Objekttyp, +0x30 Abtastraten-Index, +0x40 Kanalanordnung; Decode liefert S16
++ * verschachtelt, 1024 Abtastwerte je Rahmen, und traegt +0x00 Kanaele / +0x04 Abtastrate ein.
++ * Gleiche Tabelle wie die Cinemo-Fassung (spa_aac_codec_api), damit der Rest unveraendert bleibt.
++ */
++#include "apac_bridge.h"
++
++#include <dlfcn.h>
++#include <pthread.h>
++#include <stdlib.h>
++#include <string.h>
++
++#define AAC_MAX_CHANNELS 2u
++#define NVA_BLOCK 0x64
++#define NVA_CODEC_AAC 4
++/* Decode (libnvmedia_audio 0x29f4) lehnt jeden Ausgabepuffer unter 0xc000 Byte mit
++ * Rueckgabe 1 ab, auch wenn ein Rahmen nur 4096 Byte ergibt. Reserve fuer weitere
++ * Durchlaeufe desselben Pakets, damit auch dann noch 0xc000 frei sind. */
++#define NVA_MIN_OUTPUT 0xc000u
++#define NVA_PCM_SAMPLES ((NVA_MIN_OUTPUT + 3u * 8192u) / 2u)
++
++typedef void *(*nva_create_t)(int);
++typedef int (*nva_config_t)(void *, void *);
++typedef int (*nva_decode_t)(void *, const void *, uint32_t *, void *, uint32_t *, void *);
++typedef void (*nva_void_t)(void *);
++
++static struct {
++    nva_create_t create;
++    nva_config_t config_set;
++    nva_decode_t decode;
++    nva_void_t flush;
++    nva_void_t destroy;
++} g_nva;
++
++struct spa_aac_decoder {
++    void    *dec;
++    uint32_t channels;
++    uint32_t sampleRate;
++    uint8_t  block[NVA_BLOCK + 28] __attribute__((aligned(8)));
++    uint8_t  config[NVA_BLOCK + 28] __attribute__((aligned(8))); /* unveraendert, fuer Neustarts */
++    int16_t  pcm[NVA_PCM_SAMPLES] __attribute__((aligned(8)));
++};
++
++static void nva_resolve_once(void)
++{
++    void *lib = dlopen("libnvmedia_audio.so", RTLD_NOW | RTLD_LOCAL);
++    if (!lib) lib = dlopen("/mnt/app/root/lib-target/libnvmedia_audio.so", RTLD_NOW | RTLD_LOCAL);
++    if (!lib) return;
++    g_nva.create     = (nva_create_t)dlsym(lib, "NvMediaAudioDecoderCreate");
++    g_nva.config_set = (nva_config_t)dlsym(lib, "NvMediaAudioDecoderConfigSet");
++    g_nva.decode     = (nva_decode_t)dlsym(lib, "NvMediaAudioDecoderDecode");
++    g_nva.flush      = (nva_void_t)dlsym(lib, "NvMediaAudioDecoderFlush");
++    g_nva.destroy    = (nva_void_t)dlsym(lib, "NvMediaAudioDecoderDestroy");
++    if (!g_nva.create || !g_nva.config_set || !g_nva.decode || !g_nva.destroy) g_nva.create = 0;
++}
++static int nva_resolve(void)
++{
++    static pthread_once_t once = PTHREAD_ONCE_INIT;
++    pthread_once(&once, nva_resolve_once);
++    return g_nva.create != 0;
++}
++static void nva_set32(uint8_t *b, size_t off, uint32_t v) { memcpy(b + off, &v, 4); }
++static uint32_t nva_get32(const uint8_t *b, size_t off) { uint32_t v; memcpy(&v, b + off, 4); return v; }
++
++/* MPEG-4 ES_Descriptor -> DecSpecificInfo (AudioSpecificConfig); wie in der Cinemo-Fassung. */
++static int aac_extract_asc(const uint8_t *cookie, size_t length,
++                           uint8_t *out, uint32_t outCapacity, uint32_t *outLength)
++{
++    size_t i = 0;
++    while (i < length) {
++        uint8_t tag = cookie[i++];
++        uint32_t size = 0;
++        int lengthBytes = 0;
++        while (i < length && lengthBytes < 4) {
++            uint8_t b = cookie[i++];
++            size = (size << 7) | (uint32_t)(b & 0x7f);
++            lengthBytes++;
++            if (!(b & 0x80)) break;
++        }
++        if (size > length - i) return 0;
++        if (tag == 0x05) {
++            if (!size || size > outCapacity) return 0;
++            memcpy(out, cookie + i, size);
++            *outLength = size;
++            return 1;
++        }
++        if (tag == 0x03) { if (size < 3 || length - i < 3) return 0; i += 3; continue; }
++        if (tag == 0x04) { if (size < 13 || length - i < 13) return 0; i += 13; continue; }
++        i += size;
++    }
++    return 0;
++}
++
++static int spa_aac_create(const uint8_t *cookie, size_t cookieLength,
++                          struct spa_aac_decoder **out,
++                          uint32_t *channels, uint32_t *frameLength, uint32_t *sampleRate)
++{
++    static const uint32_t kRates[16] = { 96000, 88200, 64000, 48000, 44100, 32000, 24000,
++                                         22050, 16000, 12000, 11025, 8000, 7350, 0, 0, 0 };
++    struct spa_aac_decoder *d;
++    uint8_t asc[8];
++    uint32_t ascLength = 0, aot, freqIndex, chanConfig;
++
++    if (!cookie || !cookieLength || !out) return SPA_APAC_ERR_ARGS;
++    *out = 0;
++    if (!nva_resolve()) return SPA_APAC_ERR_INIT;
++    if (!aac_extract_asc(cookie, cookieLength, asc, sizeof(asc), &ascLength) || ascLength < 2)
++        return SPA_APAC_ERR_COOKIE;
++    aot        = (uint32_t)(asc[0] >> 3);
++    freqIndex  = (uint32_t)(((asc[0] & 0x07) << 1) | (asc[1] >> 7));
++    chanConfig = (uint32_t)((asc[1] >> 3) & 0x0f);
++    if (aot != 2) return SPA_APAC_ERR_CONFIG;                       /* nur AAC-LC */
++    if (!chanConfig || chanConfig > 2 || chanConfig > AAC_MAX_CHANNELS) return SPA_APAC_ERR_CHANNELS;
++    if (!kRates[freqIndex]) return SPA_APAC_ERR_CONFIG;
++
++    d = (struct spa_aac_decoder *)calloc(1, sizeof(*d));
++    if (!d) return SPA_APAC_ERR_NO_MEMORY;
++    d->channels   = chanConfig;
++    d->sampleRate = kRates[freqIndex];
++    nva_set32(d->block, 0x28, aot);
++    nva_set32(d->block, 0x2c, 0x40);          /* wie gal; am Geraet ohne Einfluss */
++    nva_set32(d->block, 0x30, freqIndex);
++    nva_set32(d->block, 0x40, chanConfig);
++    memcpy(d->config, d->block, sizeof(d->config));
++    d->dec = g_nva.create(NVA_CODEC_AAC);
++    if (!d->dec) { free(d); return SPA_APAC_ERR_INIT; }
++    if (g_nva.config_set(d->dec, d->block) != 0) {
++        g_nva.destroy(d->dec);
++        free(d);
++        return SPA_APAC_ERR_INIT;
++    }
++    if (channels)    *channels = d->channels;
++    if (frameLength) *frameLength = SPA_APAC_FRAME_LENGTH;
++    if (sampleRate)  *sampleRate = d->sampleRate;
++    *out = d;
++    return SPA_APAC_OK;
++}
++
++/* Flush (0x2930) setzt ein Merkmal, durch das Decode das naechste Paket als Einstellblock
++ * statt als Ton liest (0x2bc0). Nur ConfigSet nimmt es zurueck: immer beides zusammen. */
++static void nva_restart(struct spa_aac_decoder *d)
++{
++    if (!d || !d->dec) return;
++    if (g_nva.flush) g_nva.flush(d->dec);
++    memcpy(d->block, d->config, sizeof(d->block));
++    (void)g_nva.config_set(d->dec, d->block);
++}
++
++/* Dekodiert eine Zugriffseinheit nach d->pcm; *samples = Anzahl S16-Werte (alle Kanaele). */
++static int nva_decode_unit(struct spa_aac_decoder *d, const uint8_t *packet, size_t length,
++                           uint32_t *samples)
++{
++    const uint8_t *in = packet;
++    uint32_t rest = (uint32_t)length, total = 0;
++    int pass;
++    *samples = 0;
++    for (pass = 0; pass < 4 && rest; ++pass) {
++        uint32_t used = rest;
++        uint32_t made = (uint32_t)sizeof(d->pcm) - total * (uint32_t)sizeof(int16_t);
++        if (made < NVA_MIN_OUTPUT) return SPA_APAC_ERR_OUTPUT_SPACE;
++        if (g_nva.decode(d->dec, in, &used, d->pcm + total, &made, d->block) != 0)
++            return SPA_APAC_ERR_DECODE;
++        if (used > rest || made > sizeof(d->pcm) - total * sizeof(int16_t) || (made & 1))
++            return SPA_APAC_ERR_DECODE;
++        total += made / (uint32_t)sizeof(int16_t);
++        if (!used && !made) break;
++        in += used; rest -= used;
++    }
++    if (total) {
++        uint32_t ch = nva_get32(d->block, 0x00), rate = nva_get32(d->block, 0x04);
++        if ((ch && ch != d->channels) || (rate && rate != d->sampleRate)) return SPA_APAC_ERR_CONFIG;
++        if (total % d->channels) return SPA_APAC_ERR_DECODE;
++    }
++    *samples = total;
++    return SPA_APAC_OK;
++}
++
++static int spa_aac_decode_s16(struct spa_aac_decoder *d, const uint8_t *packet, size_t length,
++                              int16_t *out, size_t outCapacity, uint32_t *framesOut)
++{
++    uint32_t samples; int rc;
++    if (!d || !out || !framesOut) return SPA_APAC_ERR_ARGS;
++    *framesOut = 0;
++    if (!length) { nva_restart(d); return SPA_APAC_OK; }
++    if (!packet) return SPA_APAC_ERR_ARGS;
++    rc = nva_decode_unit(d, packet, length, &samples);
++    if (rc != SPA_APAC_OK) {
++        if (rc == SPA_APAC_ERR_OUTPUT_SPACE) nva_restart(d);
++        return rc;
++    }
++    if (samples > outCapacity) { nva_restart(d); return SPA_APAC_ERR_OUTPUT_SPACE; }
++    if (samples) memcpy(out, d->pcm, (size_t)samples * sizeof(int16_t));
++    *framesOut = samples / d->channels;
++    return SPA_APAC_OK;
++}
++
++static int spa_aac_decode_f32(struct spa_aac_decoder *d, const uint8_t *packet, size_t length,
++                              float *out, size_t outCapacity, uint32_t *framesOut)
++{
++    uint32_t samples, i; int rc;
++    if (!d || !out || !framesOut) return SPA_APAC_ERR_ARGS;
++    *framesOut = 0;
++    if (!length) { nva_restart(d); return SPA_APAC_OK; }
++    if (!packet) return SPA_APAC_ERR_ARGS;
++    rc = nva_decode_unit(d, packet, length, &samples);
++    if (rc != SPA_APAC_OK) {
++        if (rc == SPA_APAC_ERR_OUTPUT_SPACE) nva_restart(d);
++        return rc;
++    }
++    if (samples > outCapacity) { nva_restart(d); return SPA_APAC_ERR_OUTPUT_SPACE; }
++    for (i = 0; i < samples; ++i) out[i] = (float)d->pcm[i] * (1.0f / 32768.0f);
++    *framesOut = samples / d->channels;
++    return SPA_APAC_OK;
++}
++
++static void spa_aac_reset(struct spa_aac_decoder *d)
++{
++    nva_restart(d);
++}
++
++static void spa_aac_destroy(struct spa_aac_decoder *d)
++{
++    if (!d) return;
++    if (d->dec) g_nva.destroy(d->dec);
++    free(d);
++}
++
++static int spa_aac_get_info(const struct spa_aac_decoder *d, spa_apac_stream_info_t *info)
++{
++    if (!d || !info) return SPA_APAC_ERR_ARGS;
++    memset(info, 0, sizeof(*info));
++    info->channels = d->channels;
++    info->frameLength = SPA_APAC_FRAME_LENGTH;
++    info->sampleRate = d->sampleRate;
++    info->channelLayoutTag = 0;
++    return SPA_APAC_OK;
++}
++
++const spa_apac_codec_api_t *spa_aac_codec_api(void)
++{
++    static const spa_apac_codec_api_t api = {
++        sizeof(spa_apac_codec_api_t), SPA_APAC_CODEC_ABI_VERSION,
++        (int (*)(const uint8_t *, size_t, spa_apac_decoder_t **,
++                 uint32_t *, uint32_t *, uint32_t *))spa_aac_create,
++        (int (*)(spa_apac_decoder_t *, const uint8_t *, size_t,
++                 int16_t *, size_t, uint32_t *))spa_aac_decode_s16,
++        (int (*)(spa_apac_decoder_t *, const uint8_t *, size_t,
++                 float *, size_t, uint32_t *))spa_aac_decode_f32,
++        (void (*)(spa_apac_decoder_t *))spa_aac_reset,
++        (void (*)(spa_apac_decoder_t *))spa_aac_destroy,
++        (int (*)(const spa_apac_decoder_t *, spa_apac_stream_info_t *))spa_aac_get_info
++    };
++    return &api;
++}
+diff --git a/hook/audio/audio_hook.c b/hook/audio/audio_hook.c
+index 9d33b0e..b94863b 100755
+--- a/hook/audio/audio_hook.c
++++ b/hook/audio/audio_hook.c
+@@ -6590,7 +6590,24 @@ HOOK_EXPORT int AudioStreamPrepare(void *stream)
+         spa_pcm_sink_discard_detached_on_non_ent(audioType);
+     }
+     if (ackMainAudio) spa_hmi_ack_prepare_begin(stream, audioType);
++#ifdef CARPLAY_TARGET_MHI2_K3346
++    {
++        uint64_t t0 = spa_monotonic_ns();
++        uint32_t st = 0, at = 0, rate = 0, ch = 0;
++        if (stream) {
++            memcpy(&st, (const uint8_t *)stream + 0x6c, 4);
++            memcpy(&at, (const uint8_t *)stream + 0x70, 4);
++            memcpy(&rate, (const uint8_t *)stream + 0x5c, 4);
++            memcpy(&ch, (const uint8_t *)stream + 0x60, 4);
++        }
++        result = real(stream);
++        LOG_WARN(LOG_MODULE, "mhi2 prepare stream=%u audio_type=%u f5c=%u f60=%u result=%d ms=%u",
++                 (unsigned)st, (unsigned)at, (unsigned)rate, (unsigned)ch, result,
++                 (unsigned)((spa_monotonic_ns() - t0) / UINT64_C(1000000)));
++    }
++#else
+     result = real(stream); /* never hold ioLock through HMI ACK / QSA re-entry */
++#endif
+     if (ackMainAudio) spa_hmi_ack_prepare_end(stream);
+     if (isNonEnt) {
+         prepMs = (spa_monotonic_ns() - prepStartNs) / UINT64_C(1000000);
+diff --git a/hook/audio/nvaudio_diag_mhi2.c b/hook/audio/nvaudio_diag_mhi2.c
+new file mode 100644
+index 0000000..b113748
+--- /dev/null
++++ b/hook/audio/nvaudio_diag_mhi2.c
+@@ -0,0 +1,144 @@
++/* nvaudio_diag_mhi2.c - Messpunkte am Tonausgang des MHI2 (K3346).
++ *
++ * Das MHI2 gibt CarPlay-Ton ueber libnvaudio aus (MHI2Q: QNX snd_pcm). Diese
++ * Umleitungen reichen jeden Aufruf unveraendert weiter und protokollieren nur
++ * Kanalname, Format, Rueckgabewerte und Spitzenpegel - nie Toninhalt.
++ * Aufrufform aus libairplay.so (MU1438) zurueckgelesen: CAudioDriverIF::open
++ * 0x447b4, configure 0x4499c, write 0x448e4. */
++#include "../framework/common.h"
++#include "../framework/logging.h"
++#ifdef CARPLAY_TARGET_MHI2_K3346
++#include <dlfcn.h>
++#include <pthread.h>
++#include <stdint.h>
++#include <string.h>
++#include <time.h>
++
++DEFINE_LOG_MODULE(NVAUDIO);
++#define NV_SLOTS 8
++#define NV_FEHLT (-1)
++
++struct nv_slot {
++    void *handle;
++    char name[16];
++    uint32_t writes, errors, bytes;
++    int last_rc, peak;
++    uint64_t since_ms;
++};
++static struct nv_slot slots[NV_SLOTS];
++static pthread_mutex_t nv_lock = PTHREAD_MUTEX_INITIALIZER;
++
++static uint64_t nv_ms(void)
++{
++    struct timespec t;
++    clock_gettime(CLOCK_MONOTONIC, &t);
++    return (uint64_t)t.tv_sec * 1000u + (uint64_t)(t.tv_nsec / 1000000);
++}
++static struct nv_slot *nv_find(void *h)
++{
++    int i;
++    for (i = 0; i < NV_SLOTS; ++i) if (slots[i].handle == h) return &slots[i];
++    return NULL;
++}
++
++HOOK_EXPORT int nvaudio_pcm_open(void **handle, const char *name)
++{
++    static int (*real)(void **, const char *);
++    uint64_t t0 = nv_ms();
++    int rc;
++    if (!real) real = (int (*)(void **, const char *))dlsym(RTLD_NEXT, "nvaudio_pcm_open");
++    if (!real) return NV_FEHLT;
++    rc = real(handle, name);
++    if (rc == 0 && handle && *handle) {
++        struct nv_slot *s;
++        pthread_mutex_lock(&nv_lock);
++        s = nv_find(*handle);
++        if (!s) s = nv_find(NULL);
++        if (s) {
++            memset(s, 0, sizeof(*s));
++            s->handle = *handle;
++            if (name) strncpy(s->name, name, sizeof(s->name) - 1);
++            s->since_ms = nv_ms();
++        }
++        pthread_mutex_unlock(&nv_lock);
++    }
++    LOG_WARN(LOG_MODULE, "open pin=%s rc=%d ms=%u", name ? name : "?", rc, (unsigned)(nv_ms() - t0));
++    return rc;
++}
++
++HOOK_EXPORT int nvaudio_set_pcm_info(void *handle, void *info)
++{
++    static int (*real)(void *, void *);
++    uint32_t v[3] = { 0, 0, 0 };
++    char name[16] = "?";
++    struct nv_slot *s;
++    int rc;
++    if (!real) real = (int (*)(void *, void *))dlsym(RTLD_NEXT, "nvaudio_set_pcm_info");
++    if (!real) return NV_FEHLT;
++    if (info) memcpy(v, info, sizeof(v));
++    rc = real(handle, info);
++    pthread_mutex_lock(&nv_lock);
++    s = handle ? nv_find(handle) : NULL;
++    if (s) memcpy(name, s->name, sizeof(name));
++    pthread_mutex_unlock(&nv_lock);
++    LOG_WARN(LOG_MODULE, "configure pin=%s rate=%u bytes=%u channels=%u rc=%d",
++             name, (unsigned)v[0], (unsigned)v[1], (unsigned)v[2], rc);
++    return rc;
++}
++
++HOOK_EXPORT int nvaudio_pcm_write(void *handle, const void *buffer, uint32_t size, void *meta, uint32_t arg)
++{
++    static int (*real)(void *, const void *, uint32_t, void *, uint32_t);
++    struct nv_slot *s, out;
++    uint64_t now;
++    int rc, peak = 0, report = 0;
++    uint32_t i;
++    if (!real) real = (int (*)(void *, const void *, uint32_t, void *, uint32_t))dlsym(RTLD_NEXT, "nvaudio_pcm_write");
++    if (!real) return NV_FEHLT;
++    /* Stichprobe: jeder achte 16-Bit-Wert genuegt fuer "Ton oder Stille" */
++    if (buffer) for (i = 0; i + 2 <= size; i += 14) {
++        int16_t x;
++        int a;
++        memcpy(&x, (const uint8_t *)buffer + i, 2);
++        a = x < 0 ? -(int)x : x;
++        if (a > peak) peak = a;
++    }
++    rc = real(handle, buffer, size, meta, arg);
++    now = nv_ms();
++    pthread_mutex_lock(&nv_lock);
++    s = handle ? nv_find(handle) : NULL;
++    if (s) {
++        s->writes++; s->bytes += size;
++        if (rc) { s->errors++; s->last_rc = rc; }
++        if (peak > s->peak) s->peak = peak;
++        if (now - s->since_ms >= 3000u) {
++            out = *s; out.since_ms = now - s->since_ms; report = 1;
++            s->writes = s->errors = s->bytes = 0; s->peak = 0; s->last_rc = 0; s->since_ms = now;
++        }
++    }
++    pthread_mutex_unlock(&nv_lock);
++    if (report)
++        LOG_WARN(LOG_MODULE, "write pin=%s ms=%u writes=%u bytes=%u errors=%u last_rc=%d peak=%d",
++                 out.name, (unsigned)out.since_ms, (unsigned)out.writes, (unsigned)out.bytes,
++                 (unsigned)out.errors, out.last_rc, out.peak);
++    return rc;
++}
++
++HOOK_EXPORT int nvaudio_pcm_close(void *handle)
++{
++    static int (*real)(void *);
++    struct nv_slot *s, out;
++    int rc, known = 0;
++    if (!real) real = (int (*)(void *))dlsym(RTLD_NEXT, "nvaudio_pcm_close");
++    if (!real) return NV_FEHLT;
++    pthread_mutex_lock(&nv_lock);
++    s = handle ? nv_find(handle) : NULL;
++    if (s) { out = *s; memset(s, 0, sizeof(*s)); known = 1; }
++    pthread_mutex_unlock(&nv_lock);
++    rc = real(handle);
++    if (known)
++        LOG_WARN(LOG_MODULE, "close pin=%s rc=%d rest: writes=%u errors=%u last_rc=%d peak=%d",
++                 out.name, rc, (unsigned)out.writes, (unsigned)out.errors, out.last_rc, out.peak);
++    return rc;
++}
++#endif
+diff --git a/hook/carplay_hook.exports.map b/hook/carplay_hook.exports.map
+index 9254d48..81b6cfc 100755
+--- a/hook/carplay_hook.exports.map
++++ b/hook/carplay_hook.exports.map
+@@ -62,6 +62,10 @@
+         _ZN3dio11CQNXSoundIFINS_18SingleThreadPolicyEE14createMetadataEjjjNS_15en_encryption_tENS_10en_codec_tE;
+         _ZNK14NmeIAP2Message6EncodeER8NmeArrayIhE;
+         snd_pcm_close;
++        nvaudio_pcm_open;
++        nvaudio_set_pcm_info;
++        nvaudio_pcm_write;
++        nvaudio_pcm_close;
+         snd_pcm_open_name;
+         snd_pcm_plugin_flush;
+         snd_pcm_plugin_params;
+diff --git a/hook/coverart/coverart_hook.c b/hook/coverart/coverart_hook.c
+index 14f8fbd..2958c43 100755
+--- a/hook/coverart/coverart_hook.c
++++ b/hook/coverart/coverart_hook.c
+@@ -516,6 +516,16 @@ static void write_coverart_notify(uint32_t crc) {
+         bus_text_str(&b, "path", "");
+     }
+     bus_send_text(EVT_COVERART, BUS_FLAG_STICKY, &b);
++#ifdef CARPLAY_TARGET_MHI2_K3346
++    /* coverart_hook.jar (K3346) uebergeht crc=0 und loescht das Bild nur auf Typ 0x11. */
++    if (!crc) {
++        bus_text_builder_t c;
++        uint8_t klein[64];
++        bus_text_begin_with(&c, "coverart", klein, sizeof(klein));
++        bus_text_str(&c, "reason", "none");
++        bus_send_text(0x0011, 0, &c);
++    }
++#endif
+ }
+ 
+ static bool cover_matches(void) {
+diff --git a/hook/framework/bus.c b/hook/framework/bus.c
+index 1d8be4e..758fe98 100644
+--- a/hook/framework/bus.c
++++ b/hook/framework/bus.c
+@@ -677,6 +677,26 @@ static void* connector_main(void* arg) {
+         }
+         LOG_INFO(LOG_MODULE, "direct HELLO sent fd=%d", fd);
+ 
++#ifdef CARPLAY_TARGET_MHI2_K3346
++        /* MHI2: rgd_hook.jar schickt Befehle nur an den Client mit dieser Rolle (Typ 5). */
++        {
++            char role[64];
++            int n = snprintf(role, sizeof(role), "role:s:mm-ipod\npid:n:%d\n", (int)getpid());
++            frame_t rf;
++            memset(&rf, 0, sizeof(rf));
++            rf.type = 0x0005;
++            rf.len = (uint32_t)n;
++            rf.payload = (uint8_t*)role;
++            pthread_mutex_lock(&g_lock);
++            rf.seq = g_tx_seq++;
++            pthread_mutex_unlock(&g_lock);
++            if (send_frame(fd, 0, false, &rf) != 0) {
++                close(fd);
++                continue;
++            }
++        }
++#endif
++
+         if (send_sync_snapshot(fd, 0, false) != 0) {
+             close(fd);
+             continue;
+diff --git a/hook/framework/bus_protocol.h b/hook/framework/bus_protocol.h
+index 2fdbbda..1d7cb90 100755
+--- a/hook/framework/bus_protocol.h
++++ b/hook/framework/bus_protocol.h
+@@ -155,6 +155,8 @@
+ #define CMD_APPLINKS_REFRESH    0x011F  /* [u8 mode=1] or ASCII bundleID icon  */
+ #define CMD_AUDIO_TYPE_ACK      0x0120  /* binary [u8 dsiAudioType]: Java      */
+                                         /* responseUpdateMainAudioType ACK     */
++#define CMD_REQUEST_UI_URL      0x0121  /* MHI2: ASCII-Adresse ("app:<bundle>") */
++                                        /* fuer den naechsten RequestUI-Aufruf  */
+ /* NOTE: dispatchable inbound types must be < MAX_TYPES in bus.c (grown to      */
+ /* cover this 0x11x..0x12x block).                                              */
+ 
+diff --git a/hook/media/media_nav_hook.c b/hook/media/media_nav_hook.c
+index 507047b..6500527 100644
+--- a/hook/media/media_nav_hook.c
++++ b/hook/media/media_nav_hook.c
+@@ -303,6 +303,62 @@ static int media_nav_dispatch_request_ui(
+     return rc;
+ }
+ 
++#ifdef CARPLAY_TARGET_MHI2_K3346
++/* MHI2 (MU1438): DSICarplay kennt nur requestUI(int) mit vier festen Adressen (dio_manager
++ * 0x14a25c: maps:, mobilephone:, music:, nowplaying:; alles andere wird zu NULL = Home).
++ * Fuer freie Adressen schickt die Java-Seite CMD_REQUEST_UI_URL und loest direkt danach
++ * requestUI(int) aus; der naechste Aufruf innerhalb der Frist bekommt diese Adresse.
++ * Entwurf, nicht gebaut und nicht am Geraet erprobt. */
++#define MEDIA_NAV_OVERRIDE_MAX 160u
++#define MEDIA_NAV_OVERRIDE_TTL_MS 2000u
++static pthread_mutex_t g_override_lock = PTHREAD_MUTEX_INITIALIZER;
++static char g_override_url[MEDIA_NAV_OVERRIDE_MAX];
++static uint64_t g_override_ms;
++
++static int media_nav_url_ok(const uint8_t *p, uint32_t len) {
++    uint32_t i, colon = 0;
++    if (!p || len < 2u || len >= MEDIA_NAV_OVERRIDE_MAX) return 0;
++    for (i = 0; i < len; ++i) {
++        uint8_t c = p[i];
++        if (c <= 0x20u || c >= 0x7fu || c == '"' || c == '<' || c == '>') return 0;
++        if (c == ':' && !colon) colon = i;
++    }
++    return colon > 0u;   /* Schema vor dem ersten Doppelpunkt */
++}
++
++static void media_nav_on_override(uint16_t type, uint8_t flags, const uint8_t *payload,
++                                  uint32_t len, void *ud) {
++    (void)type; (void)flags; (void)ud;
++    pthread_mutex_lock(&g_override_lock);
++    if (media_nav_url_ok(payload, len)) {
++        memcpy(g_override_url, payload, len);
++        g_override_url[len] = '\0';
++        g_override_ms = get_timestamp_ms();
++    } else {
++        g_override_url[0] = '\0';
++    }
++    pthread_mutex_unlock(&g_override_lock);
++}
++
++static int media_nav_take_override(char *out, size_t size) {
++    int ok = 0;
++    uint64_t now = get_timestamp_ms();
++    pthread_mutex_lock(&g_override_lock);
++    if (g_override_url[0] && now >= g_override_ms &&
++        now - g_override_ms <= MEDIA_NAV_OVERRIDE_TTL_MS && strlen(g_override_url) < size) {
++        strcpy(out, g_override_url);
++        ok = 1;
++    }
++    g_override_url[0] = '\0';
++    pthread_mutex_unlock(&g_override_lock);
++    return ok;
++}
++
++static void media_nav_init(void) {
++    bus_on(CMD_REQUEST_UI_URL, media_nav_on_override, NULL);
++}
++#endif
++
+ #ifdef MEDIA_NAV_HOOK_TESTING
+ int media_nav_test_dispatch(
+     int (*real_fn)(void *, const void *, void *, void *),
+@@ -336,6 +392,24 @@ HOOK_EXPORT int AirPlayReceiverSessionRequestUI(void *session, const void *inURL
+         LOG_ERROR(LOG_MODULE, "AirPlayReceiverSessionRequestUI real==NULL");
+         return MEDIA_NAV_UNSUPPORTED_ERR;
+     }
++#ifdef CARPLAY_TARGET_MHI2_K3346
++    {
++        char url[MEDIA_NAV_OVERRIDE_MAX];
++        if (media_nav_take_override(url, sizeof(url))) {
++            int rc;
++            void *cf;
++            if (!cf_str) cf_str = (media_nav_cf_str_fn)dlsym(RTLD_DEFAULT, "CFStringCreateWithCString");
++            if (!cf_release) cf_release = (media_nav_cf_release_fn)dlsym(RTLD_DEFAULT, "CFRelease");
++            cf = (cf_str && cf_release) ? cf_str(NULL, url, MEDIA_NAV_CFENC_UTF8) : NULL;
++            if (cf) {
++                LOG_INFO(LOG_MODULE, "requestUI override -> '%s'", url);
++                rc = real_fn(session, cf, inCompletion, inContext);
++                cf_release(cf);
++                return rc;
++            }
++        }
++    }
++#endif
+     if (!inURL) {
+         return real_fn(session, inURL, inCompletion, inContext);
+     }
+@@ -356,6 +430,9 @@ const hook_module_def_t media_nav_module_def = {
+     .msg_filter_count = sizeof(media_nav_msg_filter) / sizeof(media_nav_msg_filter[0]),
+     .on_message = media_nav_on_message,
+     .on_state = media_nav_on_state,
++#ifdef CARPLAY_TARGET_MHI2_K3346
++    .on_init = media_nav_init,
++#endif
+     .airplay = {
+         .on_teardown = media_nav_on_teardown,
+     },
+diff --git a/hook/routeguidance/rgd_hook.c b/hook/routeguidance/rgd_hook.c
+index 1445438..f948fc5 100644
+--- a/hook/routeguidance/rgd_hook.c
++++ b/hook/routeguidance/rgd_hook.c
+@@ -610,6 +610,54 @@ static void write_slot_data_keys(bus_text_builder_t* b, unsigned idx, const rgd_
+     }
+ }
+ 
++#ifdef CARPLAY_TARGET_MHI2_K3346
++/* rgd_hook.jar (K3346) merkt sich ausgelassene Felder, statt sie zu loeschen, und liest die
++ * Fahrspur-Verknuepfung unter eigenen Namen. Deshalb Ausgelassenes ausdruecklich leeren
++ * (Werte wie State.clearAllManeuverSlots). */
++static int rgd_lane_slot_of(int lane_index) {
++    if (lane_index < 0) return -1;
++    for (int i = 0; i < MANEUVER_CACHE_SIZE; i++)
++        if (g_rgd.lane_slot_to_iap_idx[i] == (uint16_t)lane_index &&
++            (g_rgd.lane_cache[i].present & RGD_LANE_INFORMATIONS))
++            return i;
++    return -1;
++}
++
++static void write_slot_compat_keys(bus_text_builder_t* b, unsigned idx, const rgd_maneuver_t* man) {
++    static const struct { uint64_t bit; const char* name; int leer; } zahl[] = {
++        { RGD_MAN_TYPE, "type", -1 },
++        { RGD_MAN_EXIT_ANGLE, "turn_angle", -1 },
++        { RGD_MAN_EXIT_ANGLE, "exit_angle", 1000 },
++        { RGD_MAN_JUNCTION_TYPE, "junction_type", -1 },
++        { RGD_MAN_DRIVING_SIDE, "driving_side", -1 },
++        { RGD_MAN_DISTANCE_BETWEEN, "distance", -1 },
++    };
++    static const struct { uint64_t bit; const char* name; } text[] = {
++        { RGD_MAN_DESCRIPTION, "name" },
++        { RGD_MAN_AFTER_ROAD, "after_road" },
++        { RGD_MAN_JUNCTION_ANGLES, "junction_angles" },
++        { RGD_MAN_EXIT_INFO_STR, "exit_info" },
++    };
++    char key[64];
++    size_t i;
++    int lane = (man->present & RGD_MAN_LINKED_LANE_INDEX) ? (int)man->linked_lane_guidance_index : -1;
++    for (i = 0; i < sizeof(zahl) / sizeof(zahl[0]); i++) {
++        if (man->present & zahl[i].bit) continue;
++        snprintf(key, sizeof(key), "m%u_%s", idx, zahl[i].name);
++        bus_text_int(b, key, zahl[i].leer);
++    }
++    for (i = 0; i < sizeof(text) / sizeof(text[0]); i++) {
++        if (man->present & text[i].bit) continue;
++        snprintf(key, sizeof(key), "m%u_%s", idx, text[i].name);
++        bus_text_str(b, key, "");
++    }
++    snprintf(key, sizeof(key), "m%u_linked_lane_guidance_index", idx);
++    bus_text_int(b, key, lane);
++    snprintf(key, sizeof(key), "m%u_linked_lane_guidance_slot", idx);
++    bus_text_int(b, key, rgd_lane_slot_of(lane));
++}
++#endif
++
+ static void write_lane_data_keys(bus_text_builder_t* b, unsigned idx, const rgd_lane_guidance_t* lane) {
+     char key[64];
+ 
+@@ -850,7 +898,12 @@ static void write_bus_snapshot_from_cache(int extra_slot, const rgd_maneuver_t*
+     if (present & RGD_UPD_DIST_TO_MANEUVER_STR)
+         bus_text_str(b, "dist_maneuver_str", upd->dist_to_maneuver_string);
+     if (present & RGD_UPD_LANE_INDEX)
++    {
+         bus_text_int(b, "lane_guidance_index", upd->lane_guidance_index);
++#ifdef CARPLAY_TARGET_MHI2_K3346
++        bus_text_int(b, "lane_guidance_slot", rgd_lane_slot_of((int)upd->lane_guidance_index));
++#endif
++    }
+     if (present & RGD_UPD_LANE_TOTAL)
+         bus_text_int(b, "lane_guidance_total", upd->lane_guidance_total);
+     if (present & RGD_UPD_LANE_SHOWING)
+@@ -969,6 +1022,9 @@ static void write_bus_snapshot_from_cache(int extra_slot, const rgd_maneuver_t*
+         int s = listed_slots[i];
+         if (s >= 0 && s < MANEUVER_CACHE_SIZE) {
+             write_slot_data_keys(b, (unsigned)s, &g_rgd.slot_cache[s]);
++#ifdef CARPLAY_TARGET_MHI2_K3346
++            write_slot_compat_keys(b, (unsigned)s, &g_rgd.slot_cache[s]);
++#endif
+         }
+     }
+ 
+diff --git a/hook/touch_cursor/pinch.c b/hook/touch_cursor/pinch.c
+index 684f729..840bd22 100755
+--- a/hook/touch_cursor/pinch.c
++++ b/hook/touch_cursor/pinch.c
+@@ -25,6 +25,15 @@
+ 
+ DEFINE_LOG_MODULE(PAD);
+ 
++#if defined(CARPLAY_TARGET_MHI2_K3346) && !defined(CURSOR_PINCH_TESTING)
++#include "pinch_bus_mhi2.inc"
++#define bus_send pinch_bus_send
++#define bus_on pinch_bus_on
++#define bus_off pinch_bus_off
++#define bus_set_sticky pinch_bus_set_sticky
++#define PINCH_EIGENER_BUS 1
++#endif
++
+ #define PINCH_READY 0x0042
+ #define PINCH_INPUT 0x011c
+ 
+@@ -326,6 +335,11 @@ done:
+     bus_set_sticky(PINCH_READY,true);
+     publish();
+     bus_on(PINCH_INPUT,command,NULL);
++#ifdef PINCH_EIGENER_BUS
++    pinch_bus_set_periodic_tick(cursor_pinch_tick);
++    if (pinch_bus_init_port(PINCH_BUS_PORT) != HOOK_OK)
++        LOG_WARN(LOG_MODULE, "pinch bus thread failed");
++#endif
+ }
+ 
+ static void shutdown_module(void) {
+diff --git a/hook/touch_cursor/pinch_bus_mhi2.inc b/hook/touch_cursor/pinch_bus_mhi2.inc
+new file mode 100644
+index 0000000..dce080e
+--- /dev/null
++++ b/hook/touch_cursor/pinch_bus_mhi2.inc
+@@ -0,0 +1,337 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * Copyright (C) 2026 top11r (mhi2-aug22-carplay, src/touch_cursor/native/framework/bus.c)
++ *
++ * Eigener kleiner Bus-Client fuer die Zweifinger-Gesten: touch_cursor.jar hat dafuer einen
++ * Server auf 127.0.0.1:19813, getrennt vom Hauptbus 19810. Aus der Vorlage mechanisch
++ * uebernommen: Namen mit pinch_/pb_ versehen, alles static. Wird nur in pinch.c eingebunden. */
++#include <arpa/inet.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
++#include <pthread.h>
++#include <signal.h>
++#include <sys/select.h>
++#include <sys/socket.h>
++#include <sys/time.h>
++#include <time.h>
++#include <unistd.h>
++
++#define PINCH_BUS_PORT 19813
++#define PINCH_BUS_MAX_PAYLOAD 4096u
++
++
++#define MAX_FRAME   64u   /* our largest payload is 13 bytes */
++#define QUEUE_LEN   32u
++#define MAX_TYPES   8u
++
++typedef struct {
++    uint16_t type;
++    uint8_t flags;
++    uint32_t len;
++    uint8_t data[MAX_FRAME];
++} pinch_frame_t;
++
++typedef struct {
++    uint16_t type;
++    bus_handler_t handler;
++    void *ctx;
++} pinch_handler_t;
++
++static pthread_mutex_t pb_lock = PTHREAD_MUTEX_INITIALIZER;      /* queue, sticky, fd */
++static pthread_mutex_t pb_dispatch = PTHREAD_MUTEX_INITIALIZER;  /* handlers; held while one runs */
++static int pb_port, pb_fd = -1, pb_wake[2] = {-1, -1};
++static bool pb_started;
++static uint32_t pb_seq;
++static pinch_frame_t pb_queue[QUEUE_LEN];
++static unsigned pb_head, pb_count;
++static uint16_t pb_sticky_types[MAX_TYPES];
++static unsigned pb_sticky_type_count;
++static pinch_frame_t pb_sticky[MAX_TYPES];
++static bool pb_sticky_set[MAX_TYPES];
++static pinch_handler_t pb_handlers[MAX_TYPES];
++static bus_tick_cb_t pb_tick;
++
++static int sticky_slot(uint16_t type) {
++    for (unsigned i = 0; i < pb_sticky_type_count; i++)
++        if (pb_sticky_types[i] == type) return (int)i;
++    return -1;
++}
++
++static void pinch_bus_set_sticky(uint16_t type, bool sticky) {
++    pthread_mutex_lock(&pb_lock);
++    int slot = sticky_slot(type);
++    if (sticky && slot < 0 && pb_sticky_type_count < MAX_TYPES) {
++        pb_sticky_types[pb_sticky_type_count] = type;
++        pb_sticky_set[pb_sticky_type_count++] = false;
++    } else if (!sticky && slot >= 0) {
++        pb_sticky_set[slot] = false;
++    }
++    pthread_mutex_unlock(&pb_lock);
++}
++
++static hook_result_t pinch_bus_on(uint16_t type, bus_handler_t handler, void *ctx) {
++    hook_result_t rc = HOOK_ERR_MEMORY;
++    pthread_mutex_lock(&pb_dispatch);
++    for (unsigned i = 0; i < MAX_TYPES; i++) {
++        if (pb_handlers[i].handler == NULL || pb_handlers[i].type == type) {
++            pb_handlers[i].type = type;
++            pb_handlers[i].handler = handler;
++            pb_handlers[i].ctx = ctx;
++            rc = HOOK_OK;
++            break;
++        }
++    }
++    pthread_mutex_unlock(&pb_dispatch);
++    return rc;
++}
++
++static void pinch_bus_off(uint16_t type) {
++    pthread_mutex_lock(&pb_dispatch);
++    for (unsigned i = 0; i < MAX_TYPES; i++)
++        if (pb_handlers[i].handler && pb_handlers[i].type == type) pb_handlers[i].handler = NULL;
++    pthread_mutex_unlock(&pb_dispatch);
++}
++
++static void pinch_bus_set_periodic_tick(bus_tick_cb_t cb) {
++    pthread_mutex_lock(&pb_lock);
++    pb_tick = cb;
++    pthread_mutex_unlock(&pb_lock);
++}
++
++static bool pinch_bus_is_connected(void) {
++    pthread_mutex_lock(&pb_lock);
++    bool c = pb_fd >= 0;
++    pthread_mutex_unlock(&pb_lock);
++    return c;
++}
++
++static void pinch_bus_wake(void) {
++    if (pb_wake[1] >= 0) {
++        char b = 1;
++        (void)write(pb_wake[1], &b, 1);
++    }
++}
++
++static hook_result_t pinch_bus_send(uint16_t type, uint8_t flags, const uint8_t *payload, uint32_t len) {
++    if (len > MAX_FRAME || (len && !payload)) return HOOK_ERR_PARAM;
++    pinch_frame_t f;
++    f.type = type;
++    f.flags = flags;
++    f.len = len;
++    if (len) memcpy(f.data, payload, len);
++    pthread_mutex_lock(&pb_lock);
++    int slot = sticky_slot(type);
++    if (slot >= 0) {
++        pb_sticky[slot] = f;
++        pb_sticky_set[slot] = true;
++    }
++    bool queued = false;
++    if (pb_fd >= 0 && pb_count < QUEUE_LEN) {
++        pb_queue[(pb_head + pb_count++) % QUEUE_LEN] = f;
++        queued = true;
++    }
++    pthread_mutex_unlock(&pb_lock);
++    if (queued) pinch_bus_wake();
++    return queued || slot >= 0 ? HOOK_OK : HOOK_ERR_IO;
++}
++
++static void put32(uint8_t *p, uint32_t v) {
++    p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v;
++}
++
++static uint32_t get32(const uint8_t *p) {
++    return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
++}
++
++/* Whole frame or nothing: a partial write would desync the stream, so it drops the link. */
++static bool write_frame(int fd, const pinch_frame_t *f, uint8_t extra_flags) {
++    uint8_t b[BUS_HEADER_SIZE + MAX_FRAME];
++    put32(b, BUS_MAGIC);
++    put32(b + 4, ++pb_seq);
++    b[8] = (uint8_t)(f->type >> 8);
++    b[9] = (uint8_t)f->type;
++    b[10] = (uint8_t)(f->flags | extra_flags);
++    b[11] = 0;
++    put32(b + 12, f->len);
++    memcpy(b + BUS_HEADER_SIZE, f->data, f->len);
++    size_t n = BUS_HEADER_SIZE + f->len;
++    ssize_t w = send(fd, b, n, 0);
++    return w == (ssize_t)n;
++}
++
++static int connect_once(void) {
++    int fd = socket(AF_INET, SOCK_STREAM, 0);
++    if (fd < 0) return -1;
++    struct sockaddr_in a;
++    memset(&a, 0, sizeof(a));
++    a.sin_family = AF_INET;
++    a.sin_port = htons((uint16_t)pb_port);
++    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
++    if (connect(fd, (struct sockaddr *)&a, sizeof(a)) != 0) {
++        close(fd);
++        return -1;
++    }
++    int one = 1;
++    (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
++    (void)fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
++    return fd;
++}
++
++static void drop_link(const char *why) {
++    pthread_mutex_lock(&pb_lock);
++    if (pb_fd >= 0) {
++        close(pb_fd);
++        pb_fd = -1;
++        LOG_INFO("PINCHBUS", "port %d disconnected (%s)", pb_port, why);
++    }
++    pb_count = 0;
++    pthread_mutex_unlock(&pb_lock);
++}
++
++static void dispatch(const uint8_t *frame, uint32_t len) {
++    uint16_t type = (uint16_t)(frame[8] << 8 | frame[9]);
++    pthread_mutex_lock(&pb_dispatch);
++    for (unsigned i = 0; i < MAX_TYPES; i++) {
++        if (pb_handlers[i].handler && pb_handlers[i].type == type) {
++            pb_handlers[i].handler(type, frame[10], frame + BUS_HEADER_SIZE, len, pb_handlers[i].ctx);
++            break;
++        }
++    }
++    pthread_mutex_unlock(&pb_dispatch);
++}
++
++static uint64_t pinch_bus_now_ms(void) {
++    struct timespec ts;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
++}
++
++static void *bus_thread(void *arg) {
++    (void)arg;
++    static uint8_t in[BUS_HEADER_SIZE + PINCH_BUS_MAX_PAYLOAD];
++    size_t have = 0;
++    uint64_t next_tick = pinch_bus_now_ms() + 1000u, next_connect = 0;
++    for (;;) {
++        uint64_t now = pinch_bus_now_ms();
++        if (now >= next_tick) {
++            next_tick = now + 1000u;
++            pthread_mutex_lock(&pb_lock);
++            bus_tick_cb_t tick = pb_tick;
++            pthread_mutex_unlock(&pb_lock);
++            if (tick) tick();
++        }
++        int fd;
++        pthread_mutex_lock(&pb_lock);
++        fd = pb_fd;
++        pthread_mutex_unlock(&pb_lock);
++        if (fd < 0 && now >= next_connect) {
++            next_connect = now + 1000u;
++            int c = connect_once();
++            if (c >= 0) {
++                have = 0;
++                pthread_mutex_lock(&pb_lock);
++                pb_fd = fd = c;
++                pb_count = 0;
++                bool ok = true;
++                for (unsigned i = 0; i < pb_sticky_type_count && ok; i++)
++                    if (pb_sticky_set[i]) ok = write_frame(c, &pb_sticky[i], BUS_FLAG_REPLAY);
++                pthread_mutex_unlock(&pb_lock);
++                LOG_INFO("PINCHBUS", "port %d connected", pb_port);
++                if (!ok) drop_link("sticky replay");
++            }
++        }
++        /* Drain the send queue. */
++        for (;;) {
++            pinch_frame_t f;
++            pthread_mutex_lock(&pb_lock);
++            bool any = pb_fd >= 0 && pb_count > 0;
++            if (any) {
++                f = pb_queue[pb_head];
++                pb_head = (pb_head + 1) % QUEUE_LEN;
++                pb_count--;
++            }
++            fd = pb_fd;
++            pthread_mutex_unlock(&pb_lock);
++            if (!any) break;
++            if (!write_frame(fd, &f, 0)) {
++                drop_link("write");
++                fd = -1;
++                break;
++            }
++        }
++        fd_set rd;
++        FD_ZERO(&rd);
++        FD_SET(pb_wake[0], &rd);
++        int maxfd = pb_wake[0];
++        if (fd >= 0) {
++            FD_SET(fd, &rd);
++            if (fd > maxfd) maxfd = fd;
++        }
++        uint64_t until = next_tick;
++        if (fd < 0 && next_connect < until) until = next_connect;
++        now = pinch_bus_now_ms();
++        uint64_t wait = until > now ? until - now : 0;
++        struct timeval tv = { (time_t)(wait / 1000u), (suseconds_t)((wait % 1000u) * 1000u) };
++        if (select(maxfd + 1, &rd, NULL, NULL, &tv) < 0) {
++            if (errno != EINTR) usleep(100000);
++            continue;
++        }
++        if (FD_ISSET(pb_wake[0], &rd)) {
++            char b[64];
++            while (read(pb_wake[0], b, sizeof(b)) > 0) {
++            }
++        }
++        if (fd >= 0 && FD_ISSET(fd, &rd)) {
++            ssize_t r = recv(fd, in + have, sizeof(in) - have, 0);
++            if (r == 0 || (r < 0 && errno != EAGAIN && errno != EINTR)) {
++                drop_link(r == 0 ? "closed" : "read");
++                continue;
++            }
++            if (r > 0) have += (size_t)r;
++            while (have >= BUS_HEADER_SIZE) {
++                uint32_t len = get32(in + 12);
++                if (get32(in) != BUS_MAGIC || len > PINCH_BUS_MAX_PAYLOAD) {
++                    drop_link("bad frame");
++                    have = 0;
++                    break;
++                }
++                if (have < BUS_HEADER_SIZE + len) break;
++                dispatch(in, len);
++                size_t used = BUS_HEADER_SIZE + len;
++                memmove(in, in + used, have - used);
++                have -= used;
++            }
++        }
++    }
++    return NULL;
++}
++
++static hook_result_t pinch_bus_init_port(int port) {
++    pthread_mutex_lock(&pb_lock);
++    if (pb_started) {
++        pthread_mutex_unlock(&pb_lock);
++        return HOOK_OK;
++    }
++    pb_port = port;
++    if (pipe(pb_wake) != 0) {
++        pthread_mutex_unlock(&pb_lock);
++        return HOOK_ERR_IO;
++    }
++    (void)fcntl(pb_wake[0], F_SETFL, fcntl(pb_wake[0], F_GETFL) | O_NONBLOCK);
++    (void)fcntl(pb_wake[1], F_SETFL, fcntl(pb_wake[1], F_GETFL) | O_NONBLOCK);
++    /* The thread inherits a mask with SIGPIPE blocked: a dead peer never kills the host process. */
++    sigset_t block, old;
++    sigemptyset(&block);
++    sigaddset(&block, SIGPIPE);
++    pthread_sigmask(SIG_BLOCK, &block, &old);
++    pthread_t tid;
++    int rc = pthread_create(&tid, NULL, bus_thread, NULL);
++    pthread_sigmask(SIG_SETMASK, &old, NULL);
++    if (rc == 0) {
++        pthread_detach(tid);
++        pb_started = true;
++    }
++    pthread_mutex_unlock(&pb_lock);
++    return rc == 0 ? HOOK_OK : HOOK_ERR_INIT;
++}
+diff --git a/hook/wireless/advertisement.c b/hook/wireless/advertisement.c
+index 99720d4..2dffc38 100755
+--- a/hook/wireless/advertisement.c
++++ b/hook/wireless/advertisement.c
+@@ -95,7 +95,7 @@ HOOK_EXPORT int TXTRecordSetValue(void *record,const char *name,uint8_t length,c
+         char id[CP_PAIR_ID_MAX+1];
+         result=carplay_wireless_copy_pairing_identity(id,sizeof(id),NULL);
+         if(!result)result=real(record,"pi",(uint8_t)strlen(id),id);
+-        if(result)cp_wireless_advertisement_failed();
++        if(result){LOG_WARN(LOG_MODULE,"TXT pairing identity failed status=%d",result);cp_wireless_advertisement_failed();}
+     }
+     return result;
+ }
+@@ -167,7 +167,7 @@ static void update_audio_latencies(void *info,int has_102,int has_103)
+ void cp_advertisement_info(void *session,void *info)
+ {
+     char id[CP_PAIR_ID_MAX+1];
+-    void *audio;
++    void *audio=NULL;
+     uint64_t codecs=0;
+     int err=0, has_102=0, has_103=0;
+     long i;
+@@ -240,6 +240,7 @@ void cp_advertisement_info(void *session,void *info)
+     if(cf.set_integer(info,cf.features,(int64_t)supported_features((uint64_t)cf.integer(info,cf.features,NULL))))goto failed;
+     return;
+ failed:
++    LOG_WARN(LOG_MODULE,"/info advertisement patch failed (audio entries=%d)",audio?(int)cf.count(audio):-1);
+     cp_wireless_advertisement_failed();
+     cf.remove(info,cf.pi);
+     cf.set_integer(info,cf.features,(int64_t)((uint64_t)cf.integer(info,cf.features,NULL)&~CP_WIRELESS_FEATURES));
+diff --git a/hook/wireless/audio_queue.c b/hook/wireless/audio_queue.c
+index 2a087c7..15f8c55 100755
+--- a/hook/wireless/audio_queue.c
++++ b/hook/wireless/audio_queue.c
+@@ -374,6 +374,7 @@ int cp_audio_queue_read(cp_audio_queue *q,int16_t *out,size_t samples,uint64_t n
+             pop(q);
+             if(err || (frames && frames!=q->geometry.frames)) {
+                 q->plc_frames=0;
++                q->stats.decode_errors++;
+                 cp_audio_codec_reset(q->codec);continue;
+             }
+             q->plc_frames=0;
+diff --git a/hook/wireless/audio_queue.h b/hook/wireless/audio_queue.h
+index 748638e..94112a4 100755
+--- a/hook/wireless/audio_queue.h
++++ b/hook/wireless/audio_queue.h
+@@ -21,6 +21,7 @@ struct cp_audio_queue_stats {
+      * by explicit cp_audio_queue_reset). */
+     uint32_t tail_silence_ms;
+     uint8_t had_audio;
++    unsigned decode_errors; /* vom Dekoder abgelehnte Pakete */
+ };
+ cp_audio_queue *cp_audio_queue_create(uint64_t format, unsigned latency_ms);
+ void cp_audio_queue_destroy(cp_audio_queue *queue);
+diff --git a/hook/wireless/audio_stream.c b/hook/wireless/audio_stream.c
+index f71a1a5..563b658 100644
+--- a/hook/wireless/audio_stream.c
++++ b/hook/wireless/audio_stream.c
+@@ -243,7 +243,25 @@ HOOK_EXPORT int RTPJitterBufferRead(void *jitter,void *buffer,size_t bytes)
+     struct stream_ticket ticket=stream_capture(jitter);
+     struct stream *s=stream_begin(ticket,&rx_lock);
+     if(s) {
+-        result=bytes%2?kParamErr:cp_audio_queue_read(s->queue,buffer,bytes/2,now_ns());
++        uint64_t t=now_ns();
++        result=bytes%2?kParamErr:cp_audio_queue_read(s->queue,buffer,bytes/2,t);
++#ifdef CARPLAY_TARGET_MHI2_K3346
++        /* MHI2-Diagnose: alle 3 s der Zustand der Warteschlange dieses Stroms */
++        static struct { uint64_t id,at; } mark[4];
++        unsigned k=(unsigned)(s->instance_id&3u);
++        if(mark[k].id!=s->instance_id || t-mark[k].at>=UINT64_C(3000000000)) {
++            struct cp_audio_queue_stats st;
++            uint64_t format=s->format; unsigned eff=s->eff_latency;
++            mark[k].id=s->instance_id; mark[k].at=t;
++            cp_audio_queue_get_stats(s->queue,&st);
++            pthread_mutex_unlock(&rx_lock);
++            LOG_INFO(LOG_MODULE,"live format=%#llx eff=%u read=%d queued_ms=%u max_lead_ms=%u late=%u reanchors=%u gaps=%u empty=%u resets=%u audio=%u decode_errors=%u",
++                     (unsigned long long)format,eff,result,(unsigned)st.queued_ms,(unsigned)st.max_lead_ms,
++                     (unsigned)st.late_drops,(unsigned)st.reanchors,(unsigned)st.gap_events,
++                     (unsigned)st.empty_events,(unsigned)st.resets,(unsigned)st.had_audio,st.decode_errors);
++            return result;
++        }
++#endif
+         pthread_mutex_unlock(&rx_lock); return result;
+     }
+     if(ticket.stream)return kStateErr; /* Never fall through a stale owned call. */
+diff --git a/hook/wireless/build_opus.py b/hook/wireless/build_opus.py
+index f555b38..59c3232 100644
+--- a/hook/wireless/build_opus.py
++++ b/hook/wireless/build_opus.py
+@@ -18,7 +18,7 @@ def build():
+         temporary.replace(archive)
+     if hashlib.sha256(archive.read_bytes()).hexdigest()!=SHA256:raise RuntimeError('Opus source SHA-256 mismatch')
+     variant=os.environ.get('QNX_TOOLCHAIN_VARIANT','latest')
+-    if variant not in ('latest','15','4.9','8.5'):raise ValueError('invalid QNX toolchain variant')
++    if variant not in ('latest','15','4.9','8.5','rust'):raise ValueError('invalid QNX toolchain variant')
+     image=f'qnx65-armv7-toolchain:{variant}'
+     image_id=subprocess.check_output(['docker','image','inspect','--format','{{.Id}}',image],text=True).strip()
+     record={'version':VERSION,'source_sha256':SHA256,'toolchain':variant,'image_id':image_id,
+diff --git a/hook/wireless/build_pairing.py b/hook/wireless/build_pairing.py
+index 0f5529d..089e519 100644
+--- a/hook/wireless/build_pairing.py
++++ b/hook/wireless/build_pairing.py
+@@ -36,7 +36,7 @@ def main():
+         # Hash sources AND headers; never reuse a stale archive after a private
+         # wrapper, SDK header or build-flag change. Pin the actual Docker image.
+         variant = os.getenv('QNX_TOOLCHAIN_VARIANT', 'latest')
+-        if variant not in ('latest', '15', '4.9', '8.5'):
++        if variant not in ('latest', '15', '4.9', '8.5', 'rust'):
+             raise SystemExit('Invalid QNX_TOOLCHAIN_VARIANT (latest|15|4.9|8.5)')
+         image = f'qnx65-armv7-toolchain:{variant}'
+         image_id = run('docker', 'image', 'inspect', '--format={{.Id}}', image,
+diff --git a/hook/wireless/media.c b/hook/wireless/media.c
+index 8b26be4..bd93d82 100644
+--- a/hook/wireless/media.c
++++ b/hook/wireless/media.c
+@@ -25,8 +25,8 @@ DEFINE_LOG_MODULE(WMEDIA);
+ #define HISTORY 1024
+ #define FRAME_LIMIT (16u * 1024u * 1024u)
+ 
+-enum { S_EVENT_CLIENT=704, S_MAIN=720, S_ALT=2896, S_SCREEN=5140, S_SCREEN_LISTEN=5144,
+-       SCREEN_HEADER=72, SCREEN_AES_VALID=484,
++enum { S_EVENT_CLIENT=696, S_MAIN=712, S_ALT=2888, S_SCREEN=5132, S_SCREEN_LISTEN=5136,
++       SCREEN_HEADER=80, SCREEN_AES_VALID=492,
+        NET_MAGIC=0, NET_FD=4, NET_READ=20, NET_MAGIC_VALUE=0x6e736f63u,
+        SCREEN_RCVBUF_BYTES=262144 };
+ struct media_stream {
+@@ -425,7 +425,7 @@ void cp_media_setup_response(hook_setup_ctx_t *setup)
+     pthread_mutex_lock(&media_lock);
+     m=find_session(setup->session);
+     if(m && !setup->result) {
+-        m->timing_fd=(int)cp210_get(setup->session,5076);
++        m->timing_fd=(int)cp210_get(setup->session,5068);
+         if(m->streams[2].active) {
+             /* Raise TCP SO_RCVBUF on the screen listen fd BEFORE sending
+              * SETUP dataPort to iOS so SYN-ACK advertises wscale=3 and
+diff --git a/hook/wireless/stock210_fingerprint.h b/hook/wireless/stock210_fingerprint.h
+index 8c693a4..dbc5155 100644
+--- a/hook/wireless/stock210_fingerprint.h
++++ b/hook/wireless/stock210_fingerprint.h
+@@ -2,28 +2,30 @@
+  * `address` is where the function sits in the US/ER/JP library. It labels the
+  * entry for the installer's scanner and the tests; the hook compares only the
+  * bytes, at the addresses the installer's profile gives. */
++/* MHI2 MU1438 (K3346): aus libairplay.so dieser Firmware. Eintrag 8 ist eine Ersatzstelle
++ * in AirPlayReceiverSessionSetup, weil _ScreenSetup dort keine eigene Funktion ist. */
+ static const struct { uintptr_t address; uint8_t bytes[16]; } cp210_fingerprints[] = {
+-    { 0x6c324, { 0xf0, 0x45, 0x2d, 0xe9, 0xc, 0xd0, 0x4d, 0xe2, 0x1, 0x40, 0xa0, 0xe1, 0x0, 0xa0, 0xa0, 0xe1 } },
+-    { 0x302e0, { 0xf0, 0x4f, 0x2d, 0xe9, 0x1c, 0x30, 0x2, 0xe3, 0xa1, 0xdf, 0x4d, 0xe2, 0x20, 0x20, 0x2, 0xe3 } },
+-    { 0x6a3cc, { 0xf0, 0x41, 0x2d, 0xe9, 0x98, 0x60, 0x2, 0xe3, 0x1, 0x40, 0xa0, 0xe1, 0x0, 0x50, 0xa0, 0xe1 } },
+-    { 0x7d208, { 0xf0, 0x41, 0x2d, 0xe9, 0x2, 0x60, 0xa0, 0xe1, 0x0, 0x20, 0x92, 0xe5, 0x0, 0x50, 0xa0, 0xe1 } },
+-    { 0x6b9a4, { 0xf0, 0x4f, 0x2d, 0xe9, 0xc0, 0xb0, 0x90, 0xe5, 0x14, 0xd0, 0x4d, 0xe2, 0xf0, 0x31, 0x9f, 0xe5 } },
+-    { 0x2ebc4, { 0xf0, 0x40, 0x2d, 0xe9, 0x8, 0x40, 0x90, 0xe5, 0x9c, 0x51, 0x9f, 0xe5, 0x14, 0xd0, 0x4d, 0xe2 } },
+-    { 0x272b8, { 0xf0, 0x4f, 0x2d, 0xe9, 0x2, 0x8b, 0x2d, 0xed, 0x0, 0x80, 0x50, 0xe2, 0x43, 0xdf, 0x4d, 0xe2 } },
+-    { 0x26b60, { 0xf0, 0x4f, 0x2d, 0xe9, 0x2, 0x8b, 0x2d, 0xed, 0x0, 0x60, 0x50, 0xe2, 0x44, 0xd0, 0x4d, 0xe2 } },
+-    { 0x26f9c, { 0xf0, 0x4f, 0x2d, 0xe9, 0x4c, 0xd0, 0x4d, 0xe2, 0x34, 0x70, 0x8d, 0xe2, 0x24, 0xa0, 0x8d, 0xe2 } },
+-    { 0x25278, { 0xf0, 0x4f, 0x2d, 0xe9, 0x2, 0x8b, 0x2d, 0xed, 0x30, 0x6a, 0x9f, 0xe5, 0x30, 0x8a, 0x9f, 0xe5 } },
+-    { 0x6a1d0, { 0x30, 0x40, 0x2d, 0xe9, 0xc, 0xd0, 0x4d, 0xe2, 0x0, 0x40, 0xa0, 0xe1, 0x4, 0x0, 0x8d, 0xe2 } },
+-    { 0x2a9d8, { 0x70, 0x40, 0x2d, 0xe9, 0xe4, 0x31, 0xd0, 0xe5, 0xbc, 0x40, 0x9f, 0xe5, 0x10, 0xd0, 0x4d, 0xe2 } },
+-    { 0x2b154, { 0xf0, 0x4f, 0x2d, 0xe9, 0xdc, 0xd0, 0x4d, 0xe2, 0x0, 0x60, 0xa0, 0xe1, 0x1, 0x0, 0xa0, 0xe1 } },
+-    { 0x261c4, { 0xf0, 0x4f, 0x2d, 0xe9, 0xec, 0x14, 0x9f, 0xe5, 0x84, 0xd0, 0x4d, 0xe2, 0xe8, 0x64, 0x9f, 0xe5 } },
+-    { 0x23948, { 0xf0, 0x4f, 0x2d, 0xe9, 0x0, 0x40, 0xa0, 0xe1, 0x5f, 0xde, 0x4d, 0xe2, 0x60, 0x33, 0x9f, 0xe5 } },
+-    { 0x7dbac, { 0xf0, 0x4f, 0x2d, 0xe9, 0x4b, 0xdf, 0x4d, 0xe2, 0x3, 0x60, 0xa0, 0xe1, 0x0, 0x40, 0xa0, 0xe1 } },
+-    { 0x7da2c, { 0xf8, 0x4f, 0x2d, 0xe9, 0x0, 0x60, 0x50, 0xe2, 0x1, 0x90, 0xa0, 0xe1, 0x28, 0xa0, 0x9d, 0xe5 } },
+-    { 0x69b50, { 0x1c, 0x30, 0x90, 0xe5, 0xf0, 0x40, 0x2d, 0xe9, 0x0, 0x0, 0x53, 0xe3, 0x94, 0x63, 0x9f, 0xe5 } },
+-    { 0x31764, { 0xc, 0x30, 0x9f, 0xe5, 0xc, 0x20, 0x9f, 0xe5, 0x3, 0x30, 0x8f, 0xe0, 0x2, 0x0, 0x93, 0xe7 } },
+-    { 0x220d0, { 0xf0, 0x4f, 0x2d, 0xe9, 0x64, 0x41, 0x9f, 0xe5, 0x64, 0x71, 0x9f, 0xe5, 0x4, 0xd0, 0x4d, 0xe2 } },
+-    { 0x201e4, { 0x4, 0x40, 0x2d, 0xe5, 0x1, 0x40, 0xa0, 0xe1, 0x10, 0xc0, 0x80, 0xe2, 0xf, 0x0, 0xb4, 0xe8 } },
+-    { 0x6c094, { 0x70, 0x40, 0x2d, 0xe9, 0x0, 0x50, 0x51, 0xe2, 0x0, 0x40, 0xa0, 0xe1, 0x7, 0x0, 0x0, 0xa } },
+-    { 0x20d24, { 0x68, 0x0, 0x9f, 0xe5, 0x0, 0xc0, 0xa0, 0xe3, 0x64, 0x20, 0x9f, 0xe5, 0xc, 0x10, 0xa0, 0xe1 } },
++    { 0x6629c, { 0xf0, 0x45, 0x2d, 0xe9, 0xc, 0xd0, 0x4d, 0xe2, 0x1, 0x40, 0xa0, 0xe1, 0x0, 0xa0, 0xa0, 0xe1 } },
++    { 0x2b9f0, { 0xf0, 0x4f, 0x2d, 0xe9, 0x1c, 0x30, 0x2, 0xe3, 0xa1, 0xdf, 0x4d, 0xe2, 0x20, 0x20, 0x2, 0xe3 } },
++    { 0x64344, { 0xf0, 0x41, 0x2d, 0xe9, 0x98, 0x60, 0x2, 0xe3, 0x1, 0x40, 0xa0, 0xe1, 0x0, 0x50, 0xa0, 0xe1 } },
++    { 0x77030, { 0xf0, 0x41, 0x2d, 0xe9, 0x2, 0x60, 0xa0, 0xe1, 0x0, 0x20, 0x92, 0xe5, 0x0, 0x50, 0xa0, 0xe1 } },
++    { 0x6591c, { 0xf0, 0x4f, 0x2d, 0xe9, 0xc0, 0xb0, 0x90, 0xe5, 0x14, 0xd0, 0x4d, 0xe2, 0xf0, 0x31, 0x9f, 0xe5 } },
++    { 0x2a37c, { 0xf0, 0x40, 0x2d, 0xe9, 0x8, 0x40, 0x90, 0xe5, 0x9c, 0x51, 0x9f, 0xe5, 0x14, 0xd0, 0x4d, 0xe2 } },
++    { 0x22fe0, { 0xf0, 0x4f, 0x2d, 0xe9, 0x2, 0x8b, 0x2d, 0xed, 0x68, 0x49, 0x9f, 0xe5, 0x68, 0x39, 0x9f, 0xe5 } },
++    { 0x22b24, { 0xf0, 0x4f, 0x2d, 0xe9, 0x2, 0x8b, 0x2d, 0xed, 0xb8, 0x53, 0x9f, 0xe5, 0xb8, 0xc3, 0x9f, 0xe5 } },
++    { 0x23328, { 0x10, 0x30, 0x8a, 0xe2, 0x0, 0x50, 0xa0, 0xe1, 0x1, 0x80, 0xca, 0xe4, 0x3, 0x0, 0x5a, 0xe1 } },
++    { 0x21368, { 0xf0, 0x4f, 0x2d, 0xe9, 0x2, 0x8b, 0x2d, 0xed, 0xb8, 0x69, 0x9f, 0xe5, 0xb8, 0x49, 0x9f, 0xe5 } },
++    { 0x64148, { 0x30, 0x40, 0x2d, 0xe9, 0xc, 0xd0, 0x4d, 0xe2, 0x0, 0x40, 0xa0, 0xe1, 0x4, 0x0, 0x8d, 0xe2 } },
++    { 0x26468, { 0x30, 0x40, 0x2d, 0xe9, 0xec, 0x31, 0xd0, 0xe5, 0xc, 0xd0, 0x4d, 0xe2, 0x0, 0x40, 0xa0, 0xe1 } },
++    { 0x26a60, { 0xf0, 0x4f, 0x2d, 0xe9, 0xec, 0xd0, 0x4d, 0xe2, 0x0, 0x60, 0xa0, 0xe1, 0x1, 0x0, 0xa0, 0xe1 } },
++    { 0x22214, { 0xf0, 0x4f, 0x2d, 0xe9, 0xec, 0x14, 0x9f, 0xe5, 0x84, 0xd0, 0x4d, 0xe2, 0xe8, 0x64, 0x9f, 0xe5 } },
++    { 0x1fcd4, { 0xf0, 0x4f, 0x2d, 0xe9, 0x0, 0x40, 0xa0, 0xe1, 0x5f, 0xde, 0x4d, 0xe2, 0xc4, 0x32, 0x9f, 0xe5 } },
++    { 0x779d4, { 0xf0, 0x4f, 0x2d, 0xe9, 0x4b, 0xdf, 0x4d, 0xe2, 0x3, 0x60, 0xa0, 0xe1, 0x0, 0x40, 0xa0, 0xe1 } },
++    { 0x77854, { 0xf8, 0x4f, 0x2d, 0xe9, 0x0, 0x60, 0x50, 0xe2, 0x1, 0x90, 0xa0, 0xe1, 0x28, 0xa0, 0x9d, 0xe5 } },
++    { 0x63ac8, { 0x1c, 0x30, 0x90, 0xe5, 0xf0, 0x40, 0x2d, 0xe9, 0x0, 0x0, 0x53, 0xe3, 0x94, 0x63, 0x9f, 0xe5 } },
++    { 0x2ce74, { 0xc, 0x30, 0x9f, 0xe5, 0xc, 0x20, 0x9f, 0xe5, 0x3, 0x30, 0x8f, 0xe0, 0x2, 0x0, 0x93, 0xe7 } },
++    { 0x1e45c, { 0xf0, 0x4f, 0x2d, 0xe9, 0x64, 0x41, 0x9f, 0xe5, 0x64, 0x71, 0x9f, 0xe5, 0x4, 0xd0, 0x4d, 0xe2 } },
++    { 0x1c6b8, { 0x4, 0x40, 0x2d, 0xe5, 0x1, 0x40, 0xa0, 0xe1, 0x10, 0xc0, 0x80, 0xe2, 0xf, 0x0, 0xb4, 0xe8 } },
++    { 0x6600c, { 0x70, 0x40, 0x2d, 0xe9, 0x0, 0x50, 0x51, 0xe2, 0x0, 0x40, 0xa0, 0xe1, 0x7, 0x0, 0x0, 0xa } },
++    { 0x1d1f8, { 0x68, 0x0, 0x9f, 0xe5, 0x0, 0xc0, 0xa0, 0xe3, 0x64, 0x20, 0x9f, 0xe5, 0xc, 0x10, 0xa0, 0xe1 } },
+ };
+diff --git a/hook/wireless/stock210_profile.h b/hook/wireless/stock210_profile.h
+index 0d0f0f0..3afd10b 100644
+--- a/hook/wireless/stock210_profile.h
++++ b/hook/wireless/stock210_profile.h
+@@ -19,6 +19,11 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++/* MHI2-Test (Stufe 2): Profil im fluechtigen Speicher, damit nichts dauerhaft
++ * auf das Geraet geschrieben werden muss. /tmp scheidet aus (kein Umbenennen). */
++#ifdef CP210_PROFILE_VOLATILE
++#define CP210_PROFILE_PATH "/ramdisk/wcp2/airplay210.profile"
++#endif
+ #ifndef CP210_PROFILE_PATH
+ #define CP210_PROFILE_PATH "/mnt/app/root/hooks/airplay210.profile"
+ #endif
+diff --git a/hook/wireless/wireless_hook.c b/hook/wireless/wireless_hook.c
+index a2ab4c4..1d3c456 100644
+--- a/hook/wireless/wireless_hook.c
++++ b/hook/wireless/wireless_hook.c
+@@ -105,6 +105,23 @@ HOOK_EXPORT int carplay_wireless_receiver_ready(void)
+     return ready && cp_media_available() && cp_advertisement_available();
+ }
+ 
++/* MHI2-Diagnose: Bitmaske der Bereitschaftsbedingungen (255 = alle erfuellt) */
++HOOK_EXPORT int carplay_wireless_receiver_diag(void)
++{
++    int mask=0;
++    pthread_mutex_lock(&lock);
++    if(enabled)mask|=1;
++    if(store)mask|=2;
++    if(http_server)mask|=4;
++    if(http_queue)mask|=8;
++    if(!admission_closed)mask|=16;
++    if(!advertisement_failed)mask|=32;
++    pthread_mutex_unlock(&lock);
++    if(cp_media_available())mask|=64;
++    if(cp_advertisement_available())mask|=128;
++    return mask;
++}
++
+ struct receiver_operation { void *server; unsigned operation; int result; };
+ static uint64_t monotonic_ms(void)
+ {
+@@ -129,13 +146,13 @@ static void receiver_on_queue(void *opaque)
+             void *session=context?cp210_ptr(context,244):NULL;
+             if(!session || !cp_pair_is_encrypted(c->pair))continue;
+             session_seen=1; flags|=1;
+-            int started=*((volatile uint8_t *)session+702)!=0;
++            int started=*((volatile uint8_t *)session+694)!=0;
+             if(started)flags|=2;
+             if(op->operation==5 && cp_peer_health_sample(&c->health,(uintptr_t)session,
+-                started,cp210_get(session,488),cp210_get(session,496),
+-                cp210_get(session,564),cp210_get(session,612),monotonic_ms())) {
+-                /* SDK fields are pinned: 488=data rx, 496=HTTP/screen
+-                 * activity, 564=accepted timing responses, 612=correlated
++                started,cp210_get(session,480),cp210_get(session,488),
++                cp210_get(session,556),cp210_get(session,604),monotonic_ms())) {
++                /* MHI2 (sonst 488/496/564/612): 480=data rx, 488=HTTP/screen
++                 * activity, 556=accepted timing responses, 604=correlated
+                  * responses rejected only for clock-sync RTT (>70 ms). The finalizer
+                  * and ASI notification stay entirely native. */
+                 LOG_WARN(LOG_MODULE,"wireless peer deadline expired (%s); closing control and screen sockets",
+diff --git a/scripts/build_hook.sh b/scripts/build_hook.sh
+index 189ce9a..5037dbc 100755
+--- a/scripts/build_hook.sh
++++ b/scripts/build_hook.sh
+@@ -22,6 +22,12 @@ OUTDIR_REL="$OUTDIR_REL" carplay_build_hook
+ # compiler-only .init_array.  Verify the merged wireless receiver bridge too:
+ # its 8 interposers are exported, its helpers stay private, and no lab code leaked.
+ bridge_fail() { echo "REJECTED: $*"; exit 1; }
++# macOS hat kein readelf: llvm-readelf aus Homebrew (llvm ist keg-only) als Ersatz.
++if ! command -v readelf >/dev/null; then
++    for _re in llvm-readelf /opt/homebrew/opt/llvm/bin/llvm-readelf /usr/local/opt/llvm/bin/llvm-readelf; do
++        if command -v "$_re" >/dev/null; then _RE_BIN="$(command -v "$_re")"; readelf() { "$_RE_BIN" "$@"; }; break; fi
++    done
++fi
+ command -v readelf >/dev/null || bridge_fail "host readelf is required to verify the receiver bridge"
+ dynamic=$(readelf -Ws --dyn-syms "$OUT" | awk '$7 != "UND" && $5 == "GLOBAL" { print $8 }' | sort -u)
+ for symbol in kill bind CFObjectSetPropertyCString _ZnwjRKSt9nothrow_t _ZdlPv \
+@@ -31,8 +37,13 @@ done
+ private=$(echo "$dynamic" | grep -E '^(bridge|probe|property_handoff|si|now_playing)_' || true)
+ [ -z "$private" ] || bridge_fail "receiver-bridge internals exported: $private"
+ all=$(readelf -Ws "$OUT" | awk '{ print $8 }')
+-for symbol in bridge_on_manager si_transport_install si_state_install \
+-              si_location_install now_playing_submit property_handoff_quiesce; do
++# MHI2 (K3346) hat kein CIAP2ServiceCinemo: si_location wird dort nicht eingehängt und
++# vom Linker entfernt. Die Prüfung verlangt es deshalb nur ohne den MHI2-Schalter.
++bridge_required="bridge_on_manager si_transport_install si_state_install si_location_install now_playing_submit property_handoff_quiesce"
++case " ${HOOK_EXTRA_CFLAGS:-} " in
++    *" -DDIO_TARGET_MHI2_K3346 "*) bridge_required="bridge_on_manager si_transport_install si_state_install now_playing_submit property_handoff_quiesce" ;;
++esac
++for symbol in $bridge_required; do
+     echo "$all" | grep -qx "$symbol" || bridge_fail "receiver-bridge function $symbol is missing"
+ done
+ lab=$(echo "$all" | grep -iE 'qemu|^lab_|^probe_alt_video$|^OMX_|^video_omx_|^si_qemu_' || true)
+diff --git a/scripts/build_hook_common.sh b/scripts/build_hook_common.sh
+index 19b2b23..050b71e 100755
+--- a/scripts/build_hook_common.sh
++++ b/scripts/build_hook_common.sh
+@@ -29,7 +29,7 @@ carplay_build_hook() {
+   _resolved_variant="$(resolve_qnx_toolchain_variant)"
+   local QNX_TOOLCHAIN_VARIANT="$_resolved_variant"
+   case "$QNX_TOOLCHAIN_VARIANT" in
+-    latest|15|4.9|8.5) ;;
++    latest|15|4.9|8.5|rust) ;;
+     *) echo "Invalid QNX_TOOLCHAIN_VARIANT=$QNX_TOOLCHAIN_VARIANT (latest|15|4.9|8.5)"; return 1 ;;
+   esac
+   IMG="qnx65-armv7-toolchain:$QNX_TOOLCHAIN_VARIANT"
+@@ -72,6 +72,8 @@ carplay_build_hook() {
+ 
+   local CFLAGS_EXTRA="-D__QNX__ -mfpu=neon -mfloat-abi=softfp"
+   CFLAGS_EXTRA="$CFLAGS_EXTRA -DHOOK_TOUCH_CURSOR=1 -DCARPLAY_WIRELESS_ALT=1 -DCARPLAY_BUILD_STAMP=$HOOK_BUILD_ID -I/src/toolchain/qnx65-abi/include"
++  # MHI2: HOOK_EXTRA_CFLAGS=-DCARPLAY_TARGET_MHI2_K3346
++  CFLAGS_EXTRA="$CFLAGS_EXTRA ${HOOK_EXTRA_CFLAGS:-}"
+   local CURSOR_SRC="touch_cursor/pinch.c touch_cursor/cursor_overlay.c"
+   [ "$HTTP210_LAB" = "1" ] && CFLAGS_EXTRA="$CFLAGS_EXTRA -DMHI2Q_HTTP210_LAB=1"
+   [ "$WIRELESS_ALT_QEMU" = "1" ] && CFLAGS_EXTRA="$CFLAGS_EXTRA -DCARPLAY_WIRELESS_ALT_QEMU=1"
+@@ -102,7 +104,7 @@ carplay_build_hook() {
+   DOCKER_UID="$(resolve_docker_build_user)"
+   [ -n "$DOCKER_UID" ] && DOCKER_USER_ARGS=(--user "$DOCKER_UID")
+   rm -f "$OUT" "$APAC_OUT"
+-  docker run --rm --platform=linux/amd64 "${DOCKER_USER_ARGS[@]}" \
++  docker run --rm --platform=linux/amd64 ${DOCKER_USER_ARGS[@]+"${DOCKER_USER_ARGS[@]}"} \
+     -v "$PROJECT_DIR":/src "$IMG" bash -c '
+     set -e
+     export PATH=/opt/qnx650/host/linux/x86/usr/bin:$PATH
+@@ -146,7 +148,7 @@ carplay_build_hook() {
+           destination/dest_hook.c \
+           media/media_nav_hook.c decoder_optimize/decoder_optimize_hook.c main.c \
+           audio/spatial_downmix.c audio/apap_crypto.c audio/apap_lifecycle.c \
+-          audio/apac_codec_loader.c audio/aac_bridge.c audio/audio_hook.c audio/upmix_level.c \
++          audio/apac_codec_loader.c audio/aac_bridge.c audio/audio_hook.c audio/upmix_level.c audio/nvaudio_diag_mhi2.c \
+           wireless/stock210_abi.c wireless/wireless_hook.c wireless/media.c wireless/mainhigh_control.c \
+           wireless/iap_channel.c wireless/advertisement.c wireless/audio_codec.c wireless/audio_queue.c \
+           wireless/audio_stream.c wireless/mfi_file.c ../wireless/daemon/src/file_mfi.c \
+diff --git a/scripts/build_renderers.sh b/scripts/build_renderers.sh
+index a96971b..e6a3a24 100755
+--- a/scripts/build_renderers.sh
++++ b/scripts/build_renderers.sh
+@@ -40,7 +40,7 @@ DOCKER_UID="$(resolve_docker_build_user)"
+ [ -n "$DOCKER_UID" ] && DOCKER_USER_ARGS=(--user "$DOCKER_UID")
+ rm -f "$PROJECT_DIR/build/maneuver_render" "$PROJECT_DIR/build/altscreen_render" "$PROJECT_DIR/build/libmaneuver_scene.a"
+ 
+-docker run --rm --platform=linux/amd64 "${DOCKER_USER_ARGS[@]}" -v "$PROJECT_DIR":/src "$IMG" bash -c '
++docker run --rm --platform=linux/amd64 ${DOCKER_USER_ARGS[@]+"${DOCKER_USER_ARGS[@]}"} -v "$PROJECT_DIR":/src "$IMG" bash -c '
+   set -e
+   export PATH=/opt/qnx650/host/linux/x86/usr/bin:$PATH
+   export QNX_HOST=/opt/qnx650/host/linux/x86 QNX_TARGET=/opt/qnx650/target/qnx6
+diff --git a/scripts/build_wireless.sh b/scripts/build_wireless.sh
+index 35f217d..18c59f5 100755
+--- a/scripts/build_wireless.sh
++++ b/scripts/build_wireless.sh
+@@ -37,13 +37,19 @@ SI_S2_OUT="$PROJECT_DIR/build/si-wireless-stage2"
+ mkdir -p "$SI_S2_OUT"
+ rm -f "$SI_S2_OUT/si_startup"
+ docker run --rm --platform=linux/amd64 \
+-    "${DOCKER_USER_ARGS[@]}" \
++    ${DOCKER_USER_ARGS[@]+"${DOCKER_USER_ARGS[@]}"} \
+     -v "$PROJECT_DIR":/src -w /src "$IMG" \
+     arm-unknown-nto-qnx6.5.0eabi-gcc -std=c99 -Os -Wall -Wextra -Werror \
+     -DSI_STARTUP_DIR='"/mnt/app/root/si-wireless"' \
+     -DSI_STARTUP_LOG='"/tmp/carplay_si_startup.log"' \
+     -DSI_STARTUP_PID='"/tmp/carplay_si.pid"' \
+     -DSI_STARTUP_STAGE2=1 \
++    -DSI_STARTUP_STOCK='"/mnt/app/root/si-wireless/stock/smartphone_integrator"' \
++    -DSI_STARTUP_ONESHOT='"/mnt/persist/carplay/si_einmal"' \
++    -DSI_STARTUP_PERMANENT='"/mnt/persist/carplay/si_dauer"' \
++    -DSI_STARTUP_NO_WIRELESS='"/mnt/persist/carplay/si_ohne_wlan"' \
++    -DSI_STARTUP_COUNTER='"/mnt/persist/carplay/si_versuche"' \
++    -DSI_STARTUP_BOOT_SCRIPT='"/mnt/app/root/hooks/wireless_boot.sh"' \
+     wireless/si/si_startup.c \
+     -o /src/build/si-wireless-stage2/si_startup
+ chmod 755 "$SI_S2_OUT/si_startup"
+diff --git a/wireless/daemon/src/recovery.rs b/wireless/daemon/src/recovery.rs
+index 875daee..84250d4 100755
+--- a/wireless/daemon/src/recovery.rs
++++ b/wireless/daemon/src/recovery.rs
+@@ -824,8 +824,15 @@ fn resolve_peer_name(
+         .map_or_else(|| "iPhone".to_string(), |p| p.name.clone())
+ }
+ 
++/// MHI2: with `auto=0` SI leaves admission to the HMI (its stored consent
++/// activates the listed phone, exactly as on the cable path). The daemon must
++/// still look for known phones itself, or nothing would ever be listed.
++fn dial_despite_manual_admission() -> bool {
++    std::env::var_os("CP_DIAL_KNOWN_WITH_HMI_ADMISSION").is_some_and(|v| v == "1")
++}
++
+ fn eligible(policy: &Policy, key: &str) -> bool {
+-    if !policy.wireless || !policy.auto_connect || policy.denied.iter().any(|d| d.eq_ignore_ascii_case(key)) {
++    if !policy.wireless || !(policy.auto_connect || dial_despite_manual_admission()) || policy.denied.iter().any(|d| d.eq_ignore_ascii_case(key)) {
+         return false;
+     }
+     valid_bt_peer_key(key)
+diff --git a/wireless/graft/build_universal_blob.py b/wireless/graft/build_universal_blob.py
+index e9b7bd9..d3be473 100755
+--- a/wireless/graft/build_universal_blob.py
++++ b/wireless/graft/build_universal_blob.py
+@@ -61,6 +61,9 @@ def main() -> None:
+             '-O2', '-ffreestanding', '-fno-builtin', '-fno-unwind-tables',
+             '-fno-asynchronous-unwind-tables', '-fno-stack-protector',
+             '-fPIC', '-fvisibility=hidden', '-DMHI2Q_GRAFT_DYNAMIC',
++            # MHI2 (Tegra 3, QNX 6.5): unausgerichtete Speicherzugriffe loesen SIGBUS aus
++            # (belegt am 25.12.2026: ldrh auf ungerade Adresse in phone_rfcomm_channel).
++            '-mno-unaligned-access',
+         ]
+         obj_g = tmp / 'graft.o'
+         obj_e = tmp / 'eir.o'
+diff --git a/wireless/graft/graft.c b/wireless/graft/graft.c
+index 04f45f9..239de1a 100755
+--- a/wireless/graft/graft.c
++++ b/wireless/graft/graft.c
+@@ -1383,7 +1383,7 @@ __attribute__((naked, visibility("default"))) void graft_eir_hook(void) {
+         "bl graft_augment_eir\n"
+         "mov r2, r0\n"
+         "ldmia sp!, {r1,r3,r12,lr}\n"
+-        "strb r0, [r6,#0x40c]\n"
++        "strb r0, [r6,#0x3f8]\n"
+ #ifdef MHI2Q_GRAFT_DYNAMIC
+         "ldr pc, graft_eir_resume_lit\n"
+         ".global graft_eir_resume_lit\n"
+@@ -1399,7 +1399,7 @@ __attribute__((naked, visibility("default"))) void graft_hook(void) {
+         "stmdb sp!, {r0-r3,r12,lr}\n"
+         "bl graft_init\n"
+         "ldmia sp!, {r0-r3,r12,lr}\n"
+-        "ldrb r3, [r5,#0x764]\n"
++        "ldrb r3, [r5,#0x6d0]\n"
+ #ifdef MHI2Q_GRAFT_DYNAMIC
+         "ldr pc, graft_hook_resume_lit\n"
+         ".global graft_hook_resume_lit\n"
+diff --git a/wireless/receiver_bridge/bridge.c b/wireless/receiver_bridge/bridge.c
+index adaca6a..54cbe9c 100644
+--- a/wireless/receiver_bridge/bridge.c
++++ b/wireless/receiver_bridge/bridge.c
+@@ -6,6 +6,7 @@
+  * manager lifetime, initial wireless display configuration, and multicast
+  * discovery still require validation before deployment.
+  */
++#include "dio_layout.h"
+ #include "protocol.h"
+ #include "si_guard.h"
+ #include "semantic_delivery.h"
+@@ -444,16 +445,16 @@ static int post_first_start(void *manager)
+     if (!syms || !manager || probe_manager()!=manager || MHI2Q_BRIDGE_DISPLAY_MODE > 2 ||
+         if_nametoindex(MHI2Q_BRIDGE_INTERFACE_NAME) == 0) goto done;
+     if(event_is_posted()) { result=0; goto done; }
+-    if(*(uintptr_t *)(address + 0x168u) != 0) goto done;
+-    if (*(uint32_t *)(address + 0x224u) == 0 ||
+-        *(uint32_t *)(address + 0x228u) == 0) {
++    if(*(uintptr_t *)(address + DIO_L_RECEIVER) != 0) goto done;
++    if (*(uint32_t *)(address + DIO_L_DISPLAY_W) == 0 ||
++        *(uint32_t *)(address + DIO_L_DISPLAY_H) == 0) {
+         ((void (*)(uint32_t *, unsigned int))(uintptr_t)syms->display_dims_fn)(
+             dimensions, MHI2Q_BRIDGE_DISPLAY_MODE);
+         if (dimensions[0] == 0 || dimensions[1] == 0) goto done;
+-        *(uint32_t *)(address + 0x224u) = dimensions[0];
+-        *(uint32_t *)(address + 0x228u) = dimensions[1];
+-        *(uint32_t *)(address + 0x22cu) = dimensions[0];
+-        *(uint32_t *)(address + 0x230u) = dimensions[1];
++        *(uint32_t *)(address + DIO_L_DISPLAY_W) = dimensions[0];
++        *(uint32_t *)(address + DIO_L_DISPLAY_H) = dimensions[1];
++        *(uint32_t *)(address + DIO_L_DISPLAY_W2) = dimensions[0];
++        *(uint32_t *)(address + DIO_L_DISPLAY_H2) = dimensions[1];
+         bridge_log("stock display width", (int)dimensions[0]);
+         bridge_log("stock display height", (int)dimensions[1]);
+     }
+@@ -532,12 +533,35 @@ static uint8_t bridge_start(uint32_t generation)
+                 (need_fresh_bonjour ? previous_bonjour : 0) &&
+             probe_info()) {
+             bridge_log("AirPlay /info ready on port", AIRPLAY_PORT);
++            bridge_log("display width", (int)*(uint32_t *)((uintptr_t)manager + DIO_L_DISPLAY_W));
++            bridge_log("display height", (int)*(uint32_t *)((uintptr_t)manager + DIO_L_DISPLAY_H));
+             active_generation = generation;
+             active = 1;
+             return MHI2Q_RBR_OK;
+         }
+         usleep(100000);
+     }
++    {
++        /* MHI2-Diagnose: welche Bedingung fehlt (Bitmaske, 31 = alle erfuellt) */
++        int mask = 0;
++#ifdef MHI2Q_BRIDGE_PROPERTY_HANDOFF
++        if (property_handoff_ready()) mask |= 1;
++#else
++        mask |= 1;
++#endif
++        if (hook_ready()) mask |= 2;
++        if (probe_airplay_bonjour_port() == AIRPLAY_PORT) mask |= 4;
++        if (probe_airplay_bonjour_successes() >
++            (need_fresh_bonjour ? previous_bonjour : 0)) mask |= 8;
++        if (probe_info()) mask |= 16;
++        bridge_log("start not ready mask", mask);
++        {
++            int (*diag)(void)=(int (*)(void))dlsym(RTLD_DEFAULT,"carplay_wireless_receiver_diag");
++            bridge_log("start not ready hook", diag?diag():-1);
++        }
++        bridge_log("start not ready fresh", need_fresh_bonjour);
++        bridge_log("start not ready bonjour", (int)probe_airplay_bonjour_successes());
++    }
+     return MHI2Q_RBR_NOT_READY;
+ }
+ 
+diff --git a/wireless/receiver_bridge/capture_probe.c b/wireless/receiver_bridge/capture_probe.c
+index 9c114c7..6dc6fbe 100755
+--- a/wireless/receiver_bridge/capture_probe.c
++++ b/wireless/receiver_bridge/capture_probe.c
+@@ -5,6 +5,7 @@
+  * build opens no socket; compile-time QEMU experiments may probe localhost.
+  * It is intended for QEMU verification before a bridge is built.
+  */
++#include "dio_layout.h"
+ #include <dlfcn.h>
+ #include <pthread.h>
+ #include <stdint.h>
+@@ -607,11 +608,11 @@ static void *trace_server_copy_property(void *server, void *key,
+                                         const void *qualifier, int *out_error,
+                                         void *context)
+ {
+-    uint32_t before = context ? *(const uint32_t *)((const char *)context + 0x288) : 0;
+-    uintptr_t before_data = context ? *(const uintptr_t *)((const char *)context + 0x28c) : 0;
+-    unsigned int signal_before = context ? *(const uint8_t *)((const char *)context + 0x191) : 0;
+-    uintptr_t slot_before = context ? *(const uintptr_t *)((const char *)context + 0x1f0) : 0;
+-    int slot_error_before = context ? *(const int *)((const char *)context + 0x1f4) : 0;
++    uint32_t before = context ? *(const uint32_t *)((const char *)context + DIO_L_SRC_COUNT) : 0;
++    uintptr_t before_data = context ? *(const uintptr_t *)((const char *)context + DIO_L_SRC_DATA) : 0;
++    unsigned int signal_before = context ? *(const uint8_t *)((const char *)context + DIO_L_SYNC_SIGNALLED) : 0;
++    uintptr_t slot_before = context ? *(const uintptr_t *)((const char *)context + DIO_L_PROP_SLOT) : 0;
++    int slot_error_before = context ? *(const int *)((const char *)context + DIO_L_PROP_ERROR) : 0;
+     int error = 0;
+     void *value;
+ #ifdef MHI2Q_CAPTURE_BT_PROPERTY_DIRECT_QEMU
+@@ -630,10 +631,10 @@ static void *trace_server_copy_property(void *server, void *key,
+         /* The stock signal/wait functions use +0x1a0 as the sync mutex and
+          * +0x191 as the signalled byte. Hold our own gate across post/wait so
+          * only one copy-property request uses the shared result slots. */
+-        pthread_mutex_t *sync_mutex = (pthread_mutex_t *)((char *)context + 0x1a0);
++        pthread_mutex_t *sync_mutex = (pthread_mutex_t *)((char *)context + DIO_L_SYNC_MUTEX);
+         pthread_mutex_lock(&bt_property_gate);
+         pthread_mutex_lock(sync_mutex);
+-        *(uint8_t *)((char *)context + 0x191) = 0;
++        *(uint8_t *)((char *)context + DIO_L_SYNC_SIGNALLED) = 0;
+         pthread_mutex_unlock(sync_mutex);
+         value = stock_server_copy_property(server, key, qualifier,
+                                            out_error ? out_error : &error,
+@@ -643,8 +644,8 @@ static void *trace_server_copy_property(void *server, void *key,
+          * D1 also releases the shared slot at 0x15b498..0x15b4a4. Transfer
+          * ownership only when this callback received the exact worker value. */
+         pthread_mutex_lock(sync_mutex);
+-        if (*(void **)((char *)context + 0x1f0) == value) {
+-            *(void **)((char *)context + 0x1f0) = NULL;
++        if (*(void **)((char *)context + DIO_L_PROP_SLOT) == value) {
++            *(void **)((char *)context + DIO_L_PROP_SLOT) = NULL;
+         } else {
+             __sync_add_and_fetch(&bt_property_handoff_mismatch, 1);
+             (void)write(2, "[dio-btprop] handoff slot mismatch\n",
+@@ -670,13 +671,13 @@ static void *trace_server_copy_property(void *server, void *key,
+             "[dio-btprop] key=%p manager=%u vec=%u/%p->%u/%p sig=%u->%u slot=%p/%d->%p/%d value=%p err=%d\n",
+             key, context && (uintptr_t)context == captured_manager,
+             before, (void *)before_data,
+-            context ? *(const uint32_t *)((const char *)context + 0x288) : 0,
+-            (void *)(context ? *(const uintptr_t *)((const char *)context + 0x28c) : 0),
++            context ? *(const uint32_t *)((const char *)context + DIO_L_SRC_COUNT) : 0,
++            (void *)(context ? *(const uintptr_t *)((const char *)context + DIO_L_SRC_DATA) : 0),
+             signal_before,
+-            context ? *(const uint8_t *)((const char *)context + 0x191) : 0,
++            context ? *(const uint8_t *)((const char *)context + DIO_L_SYNC_SIGNALLED) : 0,
+             (void *)slot_before, slot_error_before,
+-            (void *)(context ? *(const uintptr_t *)((const char *)context + 0x1f0) : 0),
+-            context ? *(const int *)((const char *)context + 0x1f4) : 0,
++            (void *)(context ? *(const uintptr_t *)((const char *)context + DIO_L_PROP_SLOT) : 0),
++            context ? *(const int *)((const char *)context + DIO_L_PROP_ERROR) : 0,
+             value, out_error ? *out_error : error);
+         if (length > 0 && (size_t)length < sizeof(line))
+             (void)write(2, line, (size_t)length);
+@@ -1773,16 +1774,16 @@ static int seed_qemu_bluetooth_id(uintptr_t manager)
+         "_ZN4util14UnicodeString8C1EPKcNS_20UnicodeString_common8EncodingEjbPj");
+     us8_dtor_fn dtor = (us8_dtor_fn)dlsym(RTLD_DEFAULT,
+         "_ZN4util14UnicodeString8D1Ev");
+-    if (!ctor || !dtor || *(uint32_t *)(manager + 0x288u) != 0 ||
+-        *(uintptr_t *)(manager + 0x28cu) != 0) {
++    if (!ctor || !dtor || *(uint32_t *)(manager + DIO_L_SRC_COUNT) != 0 ||
++        *(uintptr_t *)(manager + DIO_L_SRC_DATA) != 0) {
+         CAPTURE_TRACE("[dio-capture] QEMU Bluetooth ID seed precondition failed\n");
+         return -1;
+     }
+     ctor(string_words, id, 3, (unsigned int)(sizeof(id) - 1u), 0, NULL);
+     ((void (*)(void *, const void *))0x0015a758u)((void *)manager, &outer);
+     dtor(string_words);
+-    if (*(uint32_t *)(manager + 0x288u) != 1 ||
+-        *(uintptr_t *)(manager + 0x28cu) == 0) {
++    if (*(uint32_t *)(manager + DIO_L_SRC_COUNT) != 1 ||
++        *(uintptr_t *)(manager + DIO_L_SRC_DATA) == 0) {
+         CAPTURE_TRACE("[dio-capture] QEMU Bluetooth ID stock copy failed\n");
+         return -1;
+     }
+@@ -1835,10 +1836,10 @@ static void *post_start_event(void *arg)
+ #ifdef MHI2Q_CAPTURE_SEED_DISPLAY
+     /* A/B QEMU probe only: the four DSI-written display words. Never use
+      * these guessed dimensions as a production session configuration. */
+-    *(uint32_t *)(manager + 0x224u) = 800;
+-    *(uint32_t *)(manager + 0x228u) = 480;
+-    *(uint32_t *)(manager + 0x22cu) = 800;
+-    *(uint32_t *)(manager + 0x230u) = 480;
++    *(uint32_t *)(manager + DIO_L_DISPLAY_W) = 800;
++    *(uint32_t *)(manager + DIO_L_DISPLAY_H) = 480;
++    *(uint32_t *)(manager + DIO_L_DISPLAY_W2) = 800;
++    *(uint32_t *)(manager + DIO_L_DISPLAY_H2) = 480;
+     CAPTURE_TRACE("[dio-capture] seeded QEMU-only 800x480 display\n");
+ #endif
+ #ifdef MHI2Q_VPHONE_AUDIO_PERIPHERAL
+@@ -1848,11 +1849,11 @@ static void *post_start_event(void *arg)
+     length = snprintf(state, sizeof(state),
+                       "[dio-capture] state flags=%02x dims=%u,%u/%u,%u "
+                       "hid=%08x,%08x,%08x,%08x alt=%u,%u\n",
+-                      *(uint8_t *)(manager + 0x174u),
+-                      *(uint32_t *)(manager + 0x224u),
+-                      *(uint32_t *)(manager + 0x228u),
+-                      *(uint32_t *)(manager + 0x22cu),
+-                      *(uint32_t *)(manager + 0x230u),
++                      *(uint8_t *)(manager + DIO_L_STATE_FLAGS),
++                      *(uint32_t *)(manager + DIO_L_DISPLAY_W),
++                      *(uint32_t *)(manager + DIO_L_DISPLAY_H),
++                      *(uint32_t *)(manager + DIO_L_DISPLAY_W2),
++                      *(uint32_t *)(manager + DIO_L_DISPLAY_H2),
+                       *(uint32_t *)(manager + 0xb4u),
+                       *(uint32_t *)(manager + 0xb8u),
+                       *(uint32_t *)(manager + 0xbcu),
+@@ -1882,11 +1883,11 @@ static void *post_start_event(void *arg)
+ #if defined(MHI2Q_CAPTURE_STOP_QEMU) || defined(MHI2Q_CAPTURE_RESTART_QEMU)
+     if (__sync_val_compare_and_swap(&captured_manager, manager, manager)
+         == manager) {
+-        uintptr_t first_thread = *(uintptr_t *)(manager + 0x168u);
++        uintptr_t first_thread = *(uintptr_t *)(manager + DIO_L_RECEIVER);
+         CAPTURE_TRACE("[dio-capture] QEMU calling stock AirPlay stop\n");
+         ((void (*)(void *))0x00154ad8u)((void *)manager);
+         log_hid_result("QEMU stopped thread pointer retained",
+-                       *(uintptr_t *)(manager + 0x168u) == first_thread);
++                       *(uintptr_t *)(manager + DIO_L_RECEIVER) == first_thread);
+         if (first_thread)
+             log_hid_result("QEMU stopped util thread pointer",
+                            (int)*(uintptr_t *)(first_thread + 4u));
+@@ -1895,7 +1896,7 @@ static void *post_start_event(void *arg)
+         ((void (*)(void *, int))0x00157460u)((void *)manager, 0);
+         sleep(3);
+         log_hid_result("QEMU second start thread pointer retained",
+-                       *(uintptr_t *)(manager + 0x168u) == first_thread);
++                       *(uintptr_t *)(manager + DIO_L_RECEIVER) == first_thread);
+         if (first_thread)
+             log_hid_result("QEMU second start util thread pointer",
+                            (int)*(uintptr_t *)(first_thread + 4u));
+@@ -2132,7 +2133,7 @@ MHI2Q_BRIDGE_EXPORT void *_ZnwjRKSt9nothrow_t(unsigned int size, const void *not
+     syms = dio_symbols();
+     if (!syms)
+         return result;
+-    if ((size != 0x2f0u || caller != (uintptr_t)syms->manager_new_return) &&
++    if ((size != DIO_L_MANAGER_SIZE || caller != (uintptr_t)syms->manager_new_return) &&
+         (size != 0x70u || caller != (uintptr_t)syms->next_new_return))
+         return result;
+ 
+diff --git a/wireless/receiver_bridge/dio_layout.h b/wireless/receiver_bridge/dio_layout.h
+new file mode 100644
+index 0000000..2f0fd51
+--- /dev/null
++++ b/wireless/receiver_bridge/dio_layout.h
+@@ -0,0 +1,75 @@
++/* Feldabstände im CDIOManager-Objekt von dio_manager, die die Empfänger-Brücke
++ * direkt anfasst. Standard: MHI2Q (Lukas Werte, unverändert).
++ * -DDIO_TARGET_MHI2_K3346: MHI2, MU1438, MHI2_ER_AUG22_K3346. Statisch aus
++ * 1_dio_manager hergeleitet, nichts davon am Gerät geprüft.
++ *
++ * Belege MHI2:
++ *   RECEIVER      0x1b0  stop_airplay 0x13813c liest/prüft manager+0x1b0 (Luka +0x168)
++ *   DISPLAY_*     0x2c4..0x2d0  einziger Aufrufer von display_dims 0x14a1f8 bei 0x14d1f8:
++ *                 Breite -> +0x2c4 und +0x2cc, Höhe -> +0x2c8 und +0x2d0 (0x14d228..0x14d234)
++ *   SYNC          0x1d4  prop_wait_wrapper 0x13b1a8: add r0, r0, #0x1d4 (Luka #0x190)
++ *   SYNC_SIGNALLED = SYNC+1, SYNC_MUTEX = SYNC+0x10: 0x11ba60 / 0x11bbf8 (ldrb [obj,#1], add obj,#0x10),
++ *                 gleiche Routinen wie auf MHI2Q (Signatur PROP_WAIT_ENT eindeutig)
++ *   PROP_SLOT/ERR 0x234 / 0x238  prop_worker 0x13b3cc (Luka +0x1f0 / +0x1f4)
++ * Nur Labor/Diagnose, auf MHI2 nicht bestimmt: SRC_COUNT, SRC_DATA, STATE_FLAGS.
++ */
++#ifndef CARPLAY_DIO_LAYOUT_H
++#define CARPLAY_DIO_LAYOUT_H
++
++#ifndef DIO_TARGET_MHI2_K3346
++#define DIO_L_RECEIVER 0x168u
++#define DIO_L_DISPLAY_W 0x224u
++#define DIO_L_DISPLAY_H 0x228u
++#define DIO_L_DISPLAY_W2 0x22cu
++#define DIO_L_DISPLAY_H2 0x230u
++#define DIO_L_SYNC_SIGNALLED 0x191
++#define DIO_L_SYNC_MUTEX 0x1a0
++#define DIO_L_PROP_SLOT 0x1f0
++#define DIO_L_PROP_ERROR 0x1f4
++#define DIO_L_SRC_COUNT 0x288
++#define DIO_L_SRC_DATA 0x28c
++#define DIO_L_STATE_FLAGS 0x174u
++#define DIO_L_SI_MANAGER 112
++#define DIO_L_MANAGER_SIZE 0x2f0u
++/* ASI-Client-Schnittstelle: 6 Methoden + 2 Destruktoren */
++#define DIO_SI_CLIENT_SLOTS 8u
++#define DIO_SI_CLIENT_TEARDOWN 4u
++#define DIO_SI_CLIENT_RESTART 5u
++#ifndef DIO_SI_NOTIFY_INDEX
++#define DIO_SI_NOTIFY_INDEX 14u
++#endif
++#else
++#ifndef DIO_MHI2_STATIC_ONLY_ACK
++#error "MHI2-Werte sind nur statisch hergeleitet: zusaetzlich -DDIO_MHI2_STATIC_ONLY_ACK setzen"
++#endif
++#define DIO_L_RECEIVER 0x1b0u
++#define DIO_L_DISPLAY_W 0x2c4u
++#define DIO_L_DISPLAY_H 0x2c8u
++#define DIO_L_DISPLAY_W2 0x2ccu
++#define DIO_L_DISPLAY_H2 0x2d0u
++#define DIO_L_SYNC_SIGNALLED 0x1d5
++#define DIO_L_SYNC_MUTEX 0x1e4
++#define DIO_L_PROP_SLOT 0x234
++#define DIO_L_PROP_ERROR 0x238
++/* Dienstobjekt (CSmartphoneLauncherService), init 0x147e68: Manager +0x74 (Luka +112),
++ * Client +0x218 = 536 und Gerät +0x248 = 584 wie auf MHI2Q. */
++#define DIO_L_SI_MANAGER 116
++/* Objektgröße: CDIOController::init 0x1248e8 (mov r0, #0x350), Luka 0x2f0. Das zweite
++ * new(0x70) ist gleich. */
++#define DIO_L_MANAGER_SIZE 0x350u
++/* ASI-Client-Schnittstelle auf MHI2: 7 Methoden + 2 Destruktoren. Belegt aus den
++ * Aufrufstellen: 0 Zustand (0x147544), 1 MetaInfo (0x1490a0), 2 Watchdog (0x1473f0),
++ * 3 (0x147640), 4 Ergebnis des CarPlay-Kompatibilitätstests "testService" (0x147a6c,
++ * gibt es bei Luka nicht; bleibt original), 6 Neustart in exitProcessCallback (0x1477d0).
++ * Platz 5 = Abbau ist nur erschlossen (kein Aufrufer in der Klasse gefunden). */
++#define DIO_SI_CLIENT_SLOTS 9u
++#define DIO_SI_CLIENT_TEARDOWN 5u
++#define DIO_SI_CLIENT_RESTART 6u
++#ifndef DIO_SI_NOTIFY_INDEX
++#define DIO_SI_NOTIFY_INDEX 15u
++#endif
++/* DIO_L_SRC_COUNT, DIO_L_SRC_DATA, DIO_L_STATE_FLAGS: auf MHI2 nicht bestimmt.
++ * Sie werden nur in Labor-/Diagnosepfaden benutzt; ein Bau, der sie braucht,
++ * scheitert hier absichtlich. */
++#endif
++#endif
+diff --git a/wireless/receiver_bridge/dio_symbols.h b/wireless/receiver_bridge/dio_symbols.h
+index 4a1264e..6037270 100644
+--- a/wireless/receiver_bridge/dio_symbols.h
++++ b/wireless/receiver_bridge/dio_symbols.h
+@@ -105,6 +105,7 @@ struct dio_arm_word {
+  * CN_K1004, and CN_P1404 dio_manager binaries. Branch imm24 (0xFF000000) and
+  * PC-relative literal loads (0xFFFFF000) are masked; all opcodes, registers,
+  * struct offsets, and immediates are exact. */
++#ifndef DIO_TARGET_MHI2_K3346
+ static const struct dio_arm_word DIO_SIG_INIT_FN[] = {
+     {0xe92d45f0u, 0xffffffffu}, {0xe1a04000u, 0xffffffffu}, {0xe59f5000u, 0xfffff000u}, {0xe24dd01cu, 0xffffffffu},
+     {0xe1a06001u, 0xffffffffu}, {0xe1a08002u, 0xffffffffu}, {0xe08f5005u, 0xffffffffu}, {0xeb000000u, 0xff000000u},
+@@ -114,18 +115,42 @@ static const struct dio_arm_word DIO_SIG_INIT_FN[] = {
+     {0xe3a00070u, 0xffffffffu}, {0xe1a01007u, 0xffffffffu}, {0xeb000000u, 0xff000000u}, {0xe1a06000u, 0xffffffffu},
+     {0xeb000000u, 0xff000000u}, {0xe3560000u, 0xffffffffu}
+ };
++#endif
++/* MHI2 (MU1438, K3346): sieben Ankerstellen sind anders übersetzt und haben eigene
++ * Tabellen (dio_symbols_mhi2.h, erzeugt von tools/dio_mhi2_signaturen.py). Die
++ * übrigen Signaturen der Gruppen A bis E treffen auf MHI2 unverändert. */
++#ifdef DIO_TARGET_MHI2_K3346
++#include "dio_symbols_mhi2.h"
++#define DIO_O_MANAGER_NEW_RETURN 0x58u  /* 0x1248f8: nach new(0x350) */
++#define DIO_O_NEXT_NEW_RETURN 0x78u     /* 0x124918: nach new(0x70) */
++#define DIO_O_DTOR_RELEASE 0x15cu       /* 0x13d76c + 0x15c = 0x13d8c8 */
++/* Dienst heißt CSmartphoneLauncherService; die Benachrichtigung liegt einen Platz
++ * weiter (15 statt 14), ihr Thunk "sub r0, r0, #44" in Platz 25 (0x19cc94). */
++#define DIO_SI_VTABLE_SYMBOL "_ZTVN3dio26CSmartphoneLauncherServiceE"
++#define DIO_SI_NOTIFY_INDEX 15u
++#else
++#define DIO_O_MANAGER_NEW_RETURN 0x38u
++#define DIO_O_NEXT_NEW_RETURN 0x5cu
++#define DIO_O_DTOR_RELEASE 0x184u
++#define DIO_SI_VTABLE_SYMBOL "_ZTVN3dio10CSIServiceE"
++#define DIO_SI_NOTIFY_INDEX 14u
++#endif
+ static const struct dio_arm_word DIO_SIG_KILL_STOP[] = {
+     {0xe3580000u, 0xffffffffu}, {0xe1a00005u, 0xffffffffu}, {0x13a0100fu, 0xffffffffu}, {0x03a01009u, 0xffffffffu},
+     {0xeb000000u, 0xff000000u}
+ };
++#ifndef DIO_TARGET_MHI2_K3346
+ static const struct dio_arm_word DIO_SIG_IFACE_SET[] = {
+     {0xe794200au, 0xffffffffu}, {0xe084c00cu, 0xffffffffu}, {0xe98d1100u, 0xffffffffu}, {0xe3e0c000u, 0xffffffffu},
+     {0xe58dc00cu, 0xffffffffu}, {0xeb000000u, 0xff000000u}, {0xe5951008u, 0xffffffffu}, {0xe5913200u, 0xffffffffu}
+ };
++#endif
++#ifndef DIO_TARGET_MHI2_K3346
+ static const struct dio_arm_word DIO_SIG_SET_DELEGATE[] = {
+     {0xe1a01008u, 0xffffffffu}, {0xe595000cu, 0xffffffffu}, {0xe0848006u, 0xffffffffu}, {0xe58d2080u, 0xffffffffu},
+     {0xe58d304cu, 0xffffffffu}, {0xeb000000u, 0xff000000u}, {0xe3a0c000u, 0xffffffffu}, {0xe595000cu, 0xffffffffu}
+ };
++#endif
+ static const struct dio_arm_word DIO_SIG_DISPLAY_DIMS[] = {
+     {0xe3510000u, 0xffffffffu}, {0xe59f2000u, 0xfffff000u}, {0xe1a03000u, 0xffffffffu}, {0xe08f2002u, 0xffffffffu},
+     {0x0a000000u, 0xff000000u}, {0xe3510001u, 0xffffffffu}, {0x0a000000u, 0xff000000u}, {0xe3510002u, 0xffffffffu},
+@@ -135,36 +160,44 @@ static const struct dio_arm_word DIO_SIG_START_AIRPLAY[] = {
+     {0xe92d40f0u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}, {0xe59f3000u, 0xfffff000u}, {0xe1a07000u, 0xffffffffu},
+     {0xe08f4004u, 0xffffffffu}, {0xe24dd034u, 0xffffffffu}, {0xe1a06001u, 0xffffffffu}, {0xe7940003u, 0xffffffffu}
+ };
++#ifndef DIO_TARGET_MHI2_K3346
+ static const struct dio_arm_word DIO_SIG_STOP_AIRPLAY[] = {
+     {0xe92d4070u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}, {0xe59f6000u, 0xfffff000u}, {0xe1a05000u, 0xffffffffu},
+     {0xe08f4004u, 0xffffffffu}, {0xe24dd008u, 0xffffffffu}, {0xe7940006u, 0xffffffffu}, {0xe1d033f8u, 0xffffffffu},
+     {0xe3530002u, 0xffffffffu}, {0xda000000u, 0xff000000u}, {0xe5950168u, 0xffffffffu}, {0xe3500000u, 0xffffffffu},
+     {0x0a000000u, 0xff000000u}, {0xeb000000u, 0xff000000u}, {0xe5953168u, 0xffffffffu}, {0xe1a00003u, 0xffffffffu}
+ };
++#endif
+ static const struct dio_arm_word DIO_SIG_PROP_POST_WAIT[] = {
+     {0xeb000000u, 0xff000000u}, {0xe1a00004u, 0xffffffffu}, {0xe3e01000u, 0xffffffffu}, {0xeb000000u, 0xff000000u}
+ };
++#ifndef DIO_TARGET_MHI2_K3346
+ static const struct dio_arm_word DIO_SIG_PROP_WAIT_WRAP[] = {
+     {0xe2800e19u, 0xffffffffu}, {0xe3a02000u, 0xffffffffu}, {0xea000000u, 0xff000000u}
+ };
++#endif
+ static const struct dio_arm_word DIO_SIG_PROP_WAIT_ENT[] = {
+     {0xe92d4ff0u, 0xffffffffu}, {0xe1a07001u, 0xffffffffu}, {0xe59f1000u, 0xfffff000u}, {0xe24dd044u, 0xffffffffu},
+     {0xe2806010u, 0xffffffffu}, {0xe1a04000u, 0xffffffffu}, {0xe1a00006u, 0xffffffffu}, {0xe58d2020u, 0xffffffffu}
+ };
++#ifndef DIO_TARGET_MHI2_K3346
+ static const struct dio_arm_word DIO_SIG_PROP_WORKER[] = {
+     {0xe58411f0u, 0xffffffffu}, {0x058431f4u, 0xffffffffu}, {0x0a000000u, 0xff000000u}, {0xe1a02005u, 0xffffffffu},
+     {0xe1a00004u, 0xffffffffu}, {0xe1a03001u, 0xffffffffu}, {0xe284cf7du, 0xffffffffu}, {0xe58dc000u, 0xffffffffu},
+     {0xeb000000u, 0xff000000u}, {0xe58401f0u, 0xffffffffu}, {0xe2840e19u, 0xffffffffu}, {0xe28dd00cu, 0xffffffffu},
+     {0xe8bd4030u, 0xffffffffu}, {0xea000000u, 0xff000000u}
+ };
++#endif
+ static const struct dio_arm_word DIO_SIG_PROP_SIGNAL[] = {
+     {0xe92d40f0u, 0xffffffffu}, {0xe2806010u, 0xffffffffu}, {0xe24dd00cu, 0xffffffffu}, {0xe1a05000u, 0xffffffffu},
+     {0xe1a00006u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}, {0xeb000000u, 0xff000000u}, {0xe08f4004u, 0xffffffffu}
+ };
++#ifndef DIO_TARGET_MHI2_K3346
+ static const struct dio_arm_word DIO_SIG_PROP_DTOR_REL[] = {
+     {0xe59401f0u, 0xffffffffu}, {0xe3500000u, 0xffffffffu}, {0x0a000000u, 0xff000000u}, {0xeb000000u, 0xff000000u},
+     {0xe59402e0u, 0xffffffffu}
+ };
++#endif
+ static const struct dio_arm_word DIO_SIG_SI_SVC_STATE[] = {
+     {0xe92d40f0u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}, {0xe59f5000u, 0xfffff000u}, {0xe24dd00cu, 0xffffffffu},
+     {0xe08f4004u, 0xffffffffu}, {0xe1a07000u, 0xffffffffu}, {0xe1a06001u, 0xffffffffu}, {0xe7943005u, 0xffffffffu}
+@@ -172,9 +205,11 @@ static const struct dio_arm_word DIO_SIG_SI_SVC_STATE[] = {
+ static const struct dio_arm_word DIO_SIG_SI_SVC_INIT[] = {
+     {0xe5913000u, 0xffffffffu}, {0xe92d41f0u, 0xffffffffu}, {0xe3530000u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}
+ };
++#ifndef DIO_TARGET_MHI2_K3346
+ static const struct dio_arm_word DIO_SIG_SI_SVC_SETUP[] = {
+     {0xe92d4ff0u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}, {0xe59f6000u, 0xfffff000u}, {0xe1a05000u, 0xffffffffu}
+ };
++#endif
+ static const struct dio_arm_word DIO_SIG_SI_LOC_FN[] = {
+     {0xe5d030c4u, 0xffffffffu}, {0xe92d47f0u, 0xffffffffu}, {0xe3530000u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}
+ };
+@@ -305,6 +340,7 @@ int dio_symbols_resolve_from(const uint8_t *rx_mem, uint32_t rx_va, uint32_t rx_
+     };
+     uint32_t vtv_mgr, vtv_csi, vtv_iap;
+     uint32_t insn, target;
++    (void)target; /* nur in den Gruppen F bis H benutzt */
+     uint32_t worker_hits[4];
+     size_t worker_count;
+     size_t i;
+@@ -325,8 +361,8 @@ int dio_symbols_resolve_from(const uint8_t *rx_mem, uint32_t rx_va, uint32_t rx_
+     out->fail_stage = 2;
+     if (!dio_scan_unique(rx_mem, rx_va, rx_size, DIO_SIG_INIT_FN, DIO_ARRAY_LEN(DIO_SIG_INIT_FN), &out->init_fn))
+         return 0;
+-    out->manager_new_return = out->init_fn + 0x38u;
+-    out->next_new_return = out->init_fn + 0x5cu;
++    out->manager_new_return = out->init_fn + DIO_O_MANAGER_NEW_RETURN;
++    out->next_new_return = out->init_fn + DIO_O_NEXT_NEW_RETURN;
+ 
+     /* Group B: managed mDNS kill callsite */
+     out->fail_stage = 3;
+@@ -398,24 +434,24 @@ int dio_symbols_resolve_from(const uint8_t *rx_mem, uint32_t rx_va, uint32_t rx_
+     }
+     if (!dio_match_at(rx_mem, rx_va, rx_size, out->prop_signal_entry, DIO_SIG_PROP_SIGNAL, DIO_ARRAY_LEN(DIO_SIG_PROP_SIGNAL)))
+         return 0;
+-    out->prop_dtor_release = out->dio_manager_dtor + 0x184u;
++    out->prop_dtor_release = out->dio_manager_dtor + DIO_O_DTOR_RELEASE;
+     if (!dio_match_at(rx_mem, rx_va, rx_size, out->prop_dtor_release, DIO_SIG_PROP_DTOR_REL, DIO_ARRAY_LEN(DIO_SIG_PROP_DTOR_REL)))
+         return 0;
+ 
+     /* Group F: CSIService vtable, notify thunk (sub r0, r0, #44; b notify), state helper, SharedPtr::operator= */
+     out->fail_stage = 9;
+-    vtv_csi = lookup("_ZTVN3dio10CSIServiceE", lookup_ctx);
++    vtv_csi = lookup(DIO_SI_VTABLE_SYMBOL, lookup_ctx);
+     if (!vtv_csi) return 0;
+     out->si_svc_vtable = vtv_csi + 8u;
+     if (!dio_read_u32(rw_mem, rw_va, rw_size, out->si_svc_vtable + 0u, &out->si_svc_init_fn) ||
+         !dio_read_u32(rw_mem, rw_va, rw_size, out->si_svc_vtable + 4u, &out->si_svc_setup_fn) ||
+-        !dio_read_u32(rw_mem, rw_va, rw_size, out->si_svc_vtable + 14u * 4u, &out->si_svc_notify_fn))
++        !dio_read_u32(rw_mem, rw_va, rw_size, out->si_svc_vtable + DIO_SI_NOTIFY_INDEX * 4u, &out->si_svc_notify_fn))
+         return 0;
+     if (!dio_match_at(rx_mem, rx_va, rx_size, out->si_svc_init_fn, DIO_SIG_SI_SVC_INIT, DIO_ARRAY_LEN(DIO_SIG_SI_SVC_INIT)) ||
+         !dio_match_at(rx_mem, rx_va, rx_size, out->si_svc_setup_fn, DIO_SIG_SI_SVC_SETUP, DIO_ARRAY_LEN(DIO_SIG_SI_SVC_SETUP)))
+         return 0;
+     thunk_hits = 0;
+-    for (i = 15u; i < 36u; ++i) {
++    for (i = DIO_SI_NOTIFY_INDEX + 1u; i < 36u; ++i) {
+         uint32_t slot_va = out->si_svc_vtable + (uint32_t)(i * 4u);
+         uint32_t fn_va = 0, w0 = 0, w1 = 0;
+         if (!dio_read_u32(rw_mem, rw_va, rw_size, slot_va, &fn_va)) break;
+@@ -433,6 +469,22 @@ int dio_symbols_resolve_from(const uint8_t *rx_mem, uint32_t rx_va, uint32_t rx_
+     out->sharedptr_assign = lookup("_ZN4util20SharedPtrDefaultBaseaSERKS0_", lookup_ctx);
+     if (!out->sharedptr_assign) return 0;
+ 
++#ifdef DIO_TARGET_MHI2_K3346
++    /* MHI2 hat kein CIAP2ServiceCinemo (iAP2 läuft über libiap2client/PPS). Die Gruppen
++     * G (Standort) und H (Now Playing) gibt es hier nicht; ihre Felder bleiben 0 und
++     * si_location/now_playing werden auf MHI2 nicht eingehängt.
++     * Die Brücke bleibt gesperrt (fail closed), solange nicht ausdrücklich
++     * -DDIO_MHI2_BRIDGE_ACTIVE gesetzt ist: Stufe 12 heißt "A bis F aufgelöst, gesperrt". */
++    (void)vtv_iap; (void)reg_call_site; (void)reg_fn;
++    out->fail_stage = 12;
++#ifdef DIO_MHI2_BRIDGE_ACTIVE
++    out->fail_stage = 0;
++    out->valid = 1;
++    return 1;
++#else
++    return 0;
++#endif
++#else
+     /* Group G: CIAP2ServiceCinemo vehicle NMEA slots & thunk (sub r0, r0, #4; b primary) */
+     out->fail_stage = 10;
+     vtv_iap = lookup("_ZTVN3dio18CIAP2ServiceCinemoE", lookup_ctx);
+@@ -481,6 +533,7 @@ int dio_symbols_resolve_from(const uint8_t *rx_mem, uint32_t rx_va, uint32_t rx_
+     out->fail_stage = 0;
+     out->valid = 1;
+     return 1;
++#endif /* DIO_TARGET_MHI2_K3346 */
+ }
+ 
+ static struct dio_symbols g_dio_symbols;
+diff --git a/wireless/receiver_bridge/dio_symbols_mhi2.h b/wireless/receiver_bridge/dio_symbols_mhi2.h
+new file mode 100644
+index 0000000..868359d
+--- /dev/null
++++ b/wireless/receiver_bridge/dio_symbols_mhi2.h
+@@ -0,0 +1,48 @@
++/* Erzeugt von tools/dio_mhi2_signaturen.py aus dem dio_manager von
++ * MHI2_ER_AUG22_K3346 (MU1438). Nur statisch hergeleitet, nicht am Gerät geprüft.
++ * Maskierung wie in dio_symbols.h: Sprungziele und PC-relative Literale. */
++/* INIT_FN: 0x1248a0, einziger Aufrufer des CDIOManager-Konstruktors 0x142550; new(0x350) bei +0x54 */
++static const struct dio_arm_word DIO_SIG_INIT_FN[] = {
++    {0xe92d45f0u, 0xffffffffu}, {0xe59f5000u, 0xfffff000u}, {0xe59f7000u, 0xfffff000u}, {0xe1a04000u, 0xffffffffu},
++    {0xe08f5005u, 0xffffffffu}, {0xe24dd01cu, 0xffffffffu}, {0xe1a06001u, 0xffffffffu}, {0xe1a0a002u, 0xffffffffu},
++    {0xe7950007u, 0xffffffffu}, {0xe1d033f8u, 0xffffffffu}, {0xe3530002u, 0xffffffffu}, {0xda000000u, 0xff000000u},
++    {0xe3560000u, 0xffffffffu}, {0xe3a03000u, 0xffffffffu}, {0xe5cd3017u, 0xffffffffu}, {0x0a000000u, 0xff000000u},
++    {0xe5846050u, 0xffffffffu}, {0xe59f3000u, 0xfffff000u}, {0xe3a00e35u, 0xffffffffu}, {0xe7956003u, 0xffffffffu},
++    {0xe1a01006u, 0xffffffffu}, {0xeb000000u, 0xff000000u}, {0xe1a08000u, 0xffffffffu}, {0xeb000000u, 0xff000000u}
++};
++/* IFACE_SET: 0x14171c, Aufruf interfaceName bei 0x141730 (+0x14) */
++static const struct dio_arm_word DIO_SIG_IFACE_SET[] = {
++    {0xe58de008u, 0xffffffffu}, {0xe58dc000u, 0xffffffffu}, {0xe3e0c000u, 0xffffffffu}, {0xe58d7004u, 0xffffffffu},
++    {0xe58dc00cu, 0xffffffffu}, {0xeb000000u, 0xff000000u}, {0xe59f0000u, 0xfffff000u}, {0xe595a008u, 0xffffffffu}
++};
++/* SET_DELEGATE: 0x141878, Aufruf AirPlayReceiverServerSetDelegate bei 0x14188c (+0x14) */
++static const struct dio_arm_word DIO_SIG_SET_DELEGATE[] = {
++    {0xe28d1f56u, 0xffffffffu}, {0xe595000cu, 0xffffffffu}, {0xe0847006u, 0xffffffffu}, {0xe58d2084u, 0xffffffffu},
++    {0xe5213108u, 0xffffffffu}, {0xeb000000u, 0xff000000u}, {0xe3a0c000u, 0xffffffffu}, {0xe595000cu, 0xffffffffu}
++};
++/* STOP_AIRPLAY: 0x13813c, liest manager+0x1b0 */
++static const struct dio_arm_word DIO_SIG_STOP_AIRPLAY[] = {
++    {0xe92d4070u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}, {0xe59f6000u, 0xfffff000u}, {0xe1a05000u, 0xffffffffu},
++    {0xe08f4004u, 0xffffffffu}, {0xe24dd008u, 0xffffffffu}, {0xe7940006u, 0xffffffffu}, {0xe1d033f8u, 0xffffffffu},
++    {0xe3530002u, 0xffffffffu}, {0xda000000u, 0xff000000u}, {0xe59501b0u, 0xffffffffu}, {0xe3500000u, 0xffffffffu},
++    {0x0a000000u, 0xff000000u}
++};
++/* PROP_WAIT_WRAP: 0x13b1a8, add r0, r0, #0x1d4 */
++static const struct dio_arm_word DIO_SIG_PROP_WAIT_WRAP[] = {
++    {0xe2800f75u, 0xffffffffu}, {0xe3a02000u, 0xffffffffu}, {0xea000000u, 0xff000000u}
++};
++/* PROP_WORKER: 0x13b3cc, Felder +0x234/+0x238, bl Helfer bei +0x20, b Signal bei +0x34 */
++static const struct dio_arm_word DIO_SIG_PROP_WORKER[] = {
++    {0xe5841234u, 0xffffffffu}, {0x05843238u, 0xffffffffu}, {0x0a000000u, 0xff000000u}, {0xe1a02005u, 0xffffffffu},
++    {0xe1a00004u, 0xffffffffu}, {0xe1a03001u, 0xffffffffu}, {0xe284cf8eu, 0xffffffffu}, {0xe58dc000u, 0xffffffffu},
++    {0xeb000000u, 0xff000000u}, {0xe5840234u, 0xffffffffu}, {0xe2840f75u, 0xffffffffu}, {0xe28dd00cu, 0xffffffffu},
++    {0xe8bd4030u, 0xffffffffu}, {0xea000000u, 0xff000000u}
++};
++/* PROP_DTOR_REL: 0x13d8c8, Destruktor 0x13d76c + 0x15c */
++static const struct dio_arm_word DIO_SIG_PROP_DTOR_REL[] = {
++    {0xe5940234u, 0xffffffffu}, {0xe3500000u, 0xffffffffu}, {0x0a000000u, 0xff000000u}, {0xeb000000u, 0xff000000u}
++};
++/* SI_SVC_SETUP: 0x1491ac, Vtable CSmartphoneLauncherService, Platz 1 */
++static const struct dio_arm_word DIO_SIG_SI_SVC_SETUP[] = {
++    {0xe92d4ff0u, 0xffffffffu}, {0xe59f4000u, 0xfffff000u}, {0xe59f7000u, 0xfffff000u}, {0xe1a06000u, 0xffffffffu}
++};
+diff --git a/wireless/receiver_bridge/now_playing.c b/wireless/receiver_bridge/now_playing.c
+index 5423e28..11092d7 100755
+--- a/wireless/receiver_bridge/now_playing.c
++++ b/wireless/receiver_bridge/now_playing.c
+@@ -7,6 +7,9 @@
+ #include <dlfcn.h>
+ #include <pthread.h>
+ #include <stdio.h>
++#ifdef DIO_TARGET_MHI2_K3346
++#include "now_playing_mhi2.inc" /* MHI2: Weg ueber das PPS-Objekt statt CIAP2ServiceCinemo */
++#else
+ static pthread_mutex_t lock=PTHREAD_MUTEX_INITIALIZER;
+ static uint32_t registration[6];
+ static int ready;
+@@ -108,3 +111,4 @@ int now_playing_submit(const uint8_t *frame,size_t length) {
+     if(log_first)fputs("[dio-si] Now Playing queued through native listener\n",stderr);
+     return result;
+ }
++#endif
+diff --git a/wireless/receiver_bridge/now_playing_mhi2.inc b/wireless/receiver_bridge/now_playing_mhi2.inc
+new file mode 100644
+index 0000000..e05f503
+--- /dev/null
++++ b/wireless/receiver_bridge/now_playing_mhi2.inc
+@@ -0,0 +1,128 @@
++/* Titelangaben auf dem MHI2 (K3346).
++ *
++ * Am Kabel schreibt der HARMAN-iAP2-Treiber das PPS-Objekt /ramdisk/pps/iap2/nowplaying;
++ * dio_manager liest es und meldet Titel usw. an die Oberflaeche. Drahtlos laeuft der Treiber
++ * nicht. Dieses Modul schreibt dasselbe Objekt (Namen aus /eso/production/dio_manager.json)
++ * und stoesst den vorhandenen Leser einmal an. Den Startauftrag stellt sonst nur
++ * 0x139a2c nach erfolgreicher iAP2-Verbindung: 0x155138(Manager+0x150), Empfaenger 5.
++ * Titel werden nie protokolliert. */
++#include <errno.h>
++#include <fcntl.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#ifndef NP_PPS_DIR
++#define NP_PPS_DIR "/ramdisk/pps/iap2"
++#endif
++#define NP_PPS_TRIES 5u
++static pthread_mutex_t lock=PTHREAD_MUTEX_INITIALIZER;
++static void *pps_manager;
++static struct np_update retained;
++static uint64_t retained_item;
++static int pps_fd=-1,pps_failed_logged,reader_started;
++static unsigned reader_tries;
++
++int now_playing_capture(void *manager) {
++    if(!manager)return 0;
++    pthread_mutex_lock(&lock);pps_manager=manager;pthread_mutex_unlock(&lock);
++    return 1;
++}
++static int put_text(char *out,size_t cap,size_t *used,const char *name,const char *value) {
++    int n=snprintf(out+*used,cap-*used,"%s::%s\n",name,value);
++    if(n<0||(size_t)n>=cap-*used)return -1;
++    *used+=(size_t)n;return 0;
++}
++static int put_number(char *out,size_t cap,size_t *used,const char *name,unsigned value) {
++    int n=snprintf(out+*used,cap-*used,"%s:n:%u\n",name,value);
++    if(n<0||(size_t)n>=cap-*used)return -1;
++    *used+=(size_t)n;return 0;
++}
++/* Baut die zu schreibenden Attribute. Eine Titelaenderung schreibt immer alle Titelfelder,
++ * damit nichts vom vorigen Lied stehen bleibt. */
++static int np_pps_format(const struct np_update *n,uint32_t mask,char *out,size_t cap) {
++    static const char *const status[]={"Stopped","Playing","Paused","SeekForward","SeekBackward"};
++    static const char *const shuffle[]={"Off","Songs","Albums"};
++    static const char *const repeat[]={"Off","One","All"};
++    const unsigned track_mask=(1u<<NP_STATUS)-1;
++    size_t used=0;
++    if(mask&track_mask) {
++        if(put_text(out,cap,&used,"MediaItemTitle",n->text[NP_TITLE])||
++           put_text(out,cap,&used,"MediaItemArtist",n->text[NP_ARTIST])||
++           put_text(out,cap,&used,"MediaItemAlbumTitle",n->text[NP_ALBUM])||
++           put_text(out,cap,&used,"MediaItemGenre",n->text[NP_GENRE])||
++           put_text(out,cap,&used,"MediaItemComposer",n->text[NP_COMPOSER])||
++           put_number(out,cap,&used,"MediaItemPlaybackDurationInMilliseconds",n->number[NP_DURATION]))return -1;
++    }
++    if((mask&(1u<<NP_STATUS))&&n->number[NP_STATUS]<5&&
++       put_text(out,cap,&used,"PlaybackStatus",status[n->number[NP_STATUS]]))return -1;
++    if((mask&(1u<<NP_SHUFFLE))&&n->number[NP_SHUFFLE]<3&&
++       put_text(out,cap,&used,"PlaybackShuffleMode",shuffle[n->number[NP_SHUFFLE]]))return -1;
++    if((mask&(1u<<NP_REPEAT))&&n->number[NP_REPEAT]<3&&
++       put_text(out,cap,&used,"PlaybackRepeatMode",repeat[n->number[NP_REPEAT]]))return -1;
++    if((mask&(1u<<NP_APP))&&put_text(out,cap,&used,"PlaybackAppName",n->text[NP_APP]))return -1;
++    if((mask&(1u<<NP_ELAPSED))&&
++       put_number(out,cap,&used,"PlaybackElapsedTimeInMilliseconds",n->number[NP_ELAPSED]))return -1;
++    return (int)used;
++}
++#ifndef NP_PPS_TEST
++/* Maske 0xff000000: nur die Sprungziele der bl-Befehle ausgenommen. */
++static int np_reader_code_ok(void) {
++    static const uint32_t want[20]={
++        0xe92d41f0u,0xe1a08000u,0xe2800018u,0xe3a06000u,0xe1c841d0u,0xeb000000u,0xe30f3fffu,
++        0xe3e02000u,0xe0055003u,0xe0044002u,0xe1844006u,0xe1a07800u,0xeb000000u,0xe5982008u,
++        0xe1855007u,0xe1a01006u,0xe1c041f0u,0xe5802008u,0xeb000000u,0xe1500006u};
++    const uint32_t *code=(const uint32_t *)(uintptr_t)0x155138u;
++    for(unsigned i=0;i<20;++i) {
++        uint32_t mask=want[i]==0xeb000000u?0xff000000u:0xffffffffu;
++        if((code[i]&mask)!=want[i])return 0;
++    }
++    return 1;
++}
++static int np_reader_post(void *manager) {
++    if(!dio_symbols()||!np_reader_code_ok()||*(uint32_t *)((char *)manager+0x158)!=5u)return -1;
++    return ((uint64_t (*)(void *))(uintptr_t)0x155138u)((char *)manager+0x150)!=0;
++}
++#else
++int np_reader_post(void *manager);
++#endif
++static void np_reader_start(void) {
++    /* Nur einmal: ein zweiter Auftrag wuerde das Objekt doppelt abonnieren. */
++    if(reader_started||!pps_manager||reader_tries>=NP_PPS_TRIES)return;
++    ++reader_tries;
++    int rc=np_reader_post(pps_manager);
++    if(rc>0)reader_started=1;
++    if(rc<0)reader_tries=NP_PPS_TRIES;
++    fprintf(stderr,"[dio-si] Now Playing reader start result=%d\n",rc);
++}
++int now_playing_submit(const uint8_t *frame,size_t length) {
++    struct np_update update,next;
++    uint64_t next_item=0,item=0;int has_item=0,has_file=0;
++    char text[2048];
++    if(np_decode_live(frame,length,&update)) {
++        fprintf(stderr,"[dio-si] Now Playing decode failed len=%u\n",(unsigned)length);
++        return -1;
++    }
++    np_frame_meta(frame,length,&has_item,&item,&has_file);
++    pthread_mutex_lock(&lock);
++    np_merge_update(&next,&retained,&update,&next_item,retained_item,has_item,item,has_file);
++    int first=pps_fd<0;
++    if(first) {
++        if(mkdir(NP_PPS_DIR,0777)&&errno!=EEXIST&&!pps_failed_logged)
++            fprintf(stderr,"[dio-si] Now Playing directory errno=%d\n",errno);
++        pps_fd=open(NP_PPS_DIR "/nowplaying",O_WRONLY|O_CREAT,0666);
++        if(pps_fd>=0)(void)fcntl(pps_fd,F_SETFD,FD_CLOEXEC);
++    }
++    /* Beim ersten Mal alles schreiben: das Objekt kann noch Angaben einer alten Sitzung tragen. */
++    int n=pps_fd<0?-1:np_pps_format(&next,first?(1u<<NP_FIELDS)-1:update.mask,text,sizeof(text));
++    int ok=n==0||(n>0&&write(pps_fd,text,(size_t)n)==n);
++    if(!ok) {
++        if(!pps_failed_logged)fprintf(stderr,"[dio-si] Now Playing object not writable errno=%d\n",errno);
++        pps_failed_logged=1;
++        if(pps_fd>=0){close(pps_fd);pps_fd=-1;}
++    } else {
++        retained=next;retained_item=next_item;
++        if(first)fputs("[dio-si] Now Playing object written\n",stderr);
++        np_reader_start();
++    }
++    pthread_mutex_unlock(&lock);
++    return ok;
++}
+diff --git a/wireless/receiver_bridge/property_handoff.c b/wireless/receiver_bridge/property_handoff.c
+index a39d228..d28c5b4 100755
+--- a/wireless/receiver_bridge/property_handoff.c
++++ b/wireless/receiver_bridge/property_handoff.c
+@@ -9,6 +9,7 @@
+  * the AirPlay thread. All fixed addresses are guarded against the pinned
+  * MU1316 dio_manager image before the delegate is changed.
+  */
++#include "dio_layout.h"
+ #include <dlfcn.h>
+ #include <pthread.h>
+ #include <stdint.h>
+@@ -176,7 +177,7 @@ static void *handoff_copy_property(void *server, void *key,
+         *error = -6714;
+         return NULL;
+     }
+-    sync_mutex = (pthread_mutex_t *)((char *)context + 0x1a0);
++    sync_mutex = (pthread_mutex_t *)((char *)context + DIO_L_SYNC_MUTEX);
+     pthread_mutex_lock(&property_gate);
+     if (context != probe_manager() ||
+         __sync_val_compare_and_swap(&property_quiesced, 0, 0)) {
+@@ -186,7 +187,7 @@ static void *handoff_copy_property(void *server, void *key,
+         return NULL;
+     }
+     pthread_mutex_lock(sync_mutex);
+-    *(uint8_t *)((char *)context + 0x191) = 0;
++    *(uint8_t *)((char *)context + DIO_L_SYNC_SIGNALLED) = 0;
+     pthread_mutex_unlock(sync_mutex);
+ #ifdef MHI2Q_PROPERTY_HANDOFF_RACE_QEMU
+     if (__sync_val_compare_and_swap(&property_race_armed, 0, 0)) {
+@@ -197,8 +198,8 @@ static void *handoff_copy_property(void *server, void *key,
+ #endif
+     value = original_copy_property(server, key, qualifier, error, context);
+     pthread_mutex_lock(sync_mutex);
+-    if (*(void **)((char *)context + 0x1f0) == value) {
+-        *(void **)((char *)context + 0x1f0) = NULL;
++    if (*(void **)((char *)context + DIO_L_PROP_SLOT) == value) {
++        *(void **)((char *)context + DIO_L_PROP_SLOT) = NULL;
+     } else {
+         __sync_lock_test_and_set(&property_failed, 1);
+         (void)write(2, "[dio-property] handoff slot mismatch\n",
+diff --git a/wireless/receiver_bridge/si_location.c b/wireless/receiver_bridge/si_location.c
+index 8c7b3c4..37691c0 100644
+--- a/wireless/receiver_bridge/si_location.c
++++ b/wireless/receiver_bridge/si_location.c
+@@ -34,6 +34,9 @@ static void send_location_base4(void *self,const void *value){send_location((cha
+ int si_location_install(void) {
+     const struct dio_symbols *syms=dio_symbols();
+     if(!syms)return 0;
++#ifdef DIO_TARGET_MHI2_K3346
++    if(!syms->si_loc_primary_slot||!syms->si_loc_secondary_slot)return 0; /* MHI2: Gruppe G gibt es nicht */
++#endif
+     volatile uint32_t *primary=(volatile uint32_t *)(uintptr_t)syms->si_loc_primary_slot;
+     volatile uint32_t *secondary=(volatile uint32_t *)(uintptr_t)syms->si_loc_secondary_slot;
+     if(*primary==(uint32_t)(uintptr_t)send_location&&*secondary==(uint32_t)(uintptr_t)send_location_base4)return 1;
+diff --git a/wireless/receiver_bridge/si_state.c b/wireless/receiver_bridge/si_state.c
+index 4559ef1..acae65c 100644
+--- a/wireless/receiver_bridge/si_state.c
++++ b/wireless/receiver_bridge/si_state.c
+@@ -2,6 +2,7 @@
+  * destructors stay native; every control carries its SI birth context. */
+ #include "si_guard.h"
+ #include "../si/si_child_state.h"
++#include "dio_layout.h"
+ #include <pthread.h>
+ #include <signal.h>
+ #include <stdint.h>
+@@ -22,7 +23,7 @@ static uint32_t parent;
+ static char endpoint[104];
+ static uint32_t *object;
+ /* RTTI/offset prefix plus six interface methods and two destructors. */
+-static uint32_t table[10];
++static uint32_t table[2+DIO_SI_CLIENT_SLOTS];
+ static void failed(void) {
+     fputs("[dio-si] bound state delivery failed; terminating wireless child\n",stderr);
+     kill(getpid(),SIGTERM);
+@@ -128,10 +129,10 @@ int si_state_install(void *client) {
+     if(!target||!target[0]){fputs("[dio-si] ASI state target not ready\n",stderr);return 0;}
+     if(running)return target==object&&target[0]==(uint32_t)(uintptr_t)(table+2);
+     uint32_t *vtable=(uint32_t *)(uintptr_t)target[0];
+-    for(unsigned i=0;i<8;++i)if(!vtable[i])return 0;
++    for(unsigned i=0;i<DIO_SI_CLIENT_SLOTS;++i)if(!vtable[i])return 0;
+     memcpy(table,vtable-2,sizeof(table));table[2]=(uint32_t)(uintptr_t)emit;
+     table[3]=(uint32_t)(uintptr_t)volume_name;table[4]=(uint32_t)(uintptr_t)watchdog;
+-    table[5]=(uint32_t)(uintptr_t)flush_done;table[6]=(uint32_t)(uintptr_t)teardown;table[7]=(uint32_t)(uintptr_t)restart;
++    table[5]=(uint32_t)(uintptr_t)flush_done;table[2+DIO_SI_CLIENT_TEARDOWN]=(uint32_t)(uintptr_t)teardown;table[2+DIO_SI_CLIENT_RESTART]=(uint32_t)(uintptr_t)restart;
+     birth.epoch=b.epoch;birth.session=b.session;birth.link=b.link;birth.child=(uint32_t)getpid();parent=b.parent;
+     strcpy(endpoint,socket_path);
+     pthread_t thread;if(pthread_create(&thread,NULL,worker,NULL))return 0;
+diff --git a/wireless/receiver_bridge/si_transport.c b/wireless/receiver_bridge/si_transport.c
+index 7bd10bd..eb188c8 100644
+--- a/wireless/receiver_bridge/si_transport.c
++++ b/wireless/receiver_bridge/si_transport.c
+@@ -5,6 +5,10 @@
+  * synthetic session-start notification or worker-thread FSM mutation.
+  */
+ #include "si_guard.h"
++#include "dio_layout.h"
++#if defined(MHI2Q_BRIDGE_SI_TRANSPORT) && !defined(DIO_TARGET_MHI2_K3346)
++#define SI_HAVE_CINEMO_EXTRAS 1 /* Standort und Now Playing: nur mit CIAP2ServiceCinemo */
++#endif
+ #ifdef MHI2Q_BRIDGE_SI_TRANSPORT
+ #include "now_playing.h"
+ #endif
+@@ -44,7 +48,7 @@ static int setup_complete(void *self) {
+      * values before that configuration arrives (physical HU run 03). */
+     if (__sync_bool_compare_and_swap(&setup_reported,0,1)) {
+         state(self,1);
+-#ifdef MHI2Q_BRIDGE_SI_TRANSPORT
++#if defined(SI_HAVE_CINEMO_EXTRAS) || (defined(MHI2Q_BRIDGE_SI_TRANSPORT) && defined(DIO_TARGET_MHI2_K3346))
+         (void)now_playing_capture(manager);
+ #endif
+         fputs("[dio-si] external transport setup complete; awaiting native HMI configuration\n",stderr);
+@@ -59,7 +63,7 @@ static int setup_complete(void *self) {
+ }
+ static int init(void *self,void *device,void *client) {
+     if(!bound() || !self || !device || !get(device,0) || !get(device,4) ||
+-       (service && service!=self) || get(self,112)!=(uint32_t)(uintptr_t)manager) return 0;
++       (service && service!=self) || get(self,DIO_L_SI_MANAGER)!=(uint32_t)(uintptr_t)manager) return 0;
+     /* Native SharedPtr assignment retains SDeviceInfo; original destructor
+      * releases it. The existing ASI client owns the reply registration. */
+ #ifdef SI_TRANSPORT_GUARD_TEST
+@@ -83,7 +87,7 @@ static int setup(void *self) {
+     return setup_complete(self);
+ }
+ static void notify(void *self,unsigned event) {
+-#ifdef MHI2Q_BRIDGE_SI_TRANSPORT
++#ifdef SI_HAVE_CINEMO_EXTRAS
+     if(bound())(void)now_playing_capture(manager);
+ #endif
+ #ifdef SI_TRANSPORT_GUARD_TEST
+@@ -106,7 +110,7 @@ int si_transport_install(void *native_manager) {
+     const char *mode=getenv("CARPLAY_DIO_OWNER_MODE");
+     if(!b.enabled) return 0;
+     if(!bound() || !mode || strcmp(mode,"wireless") || !native_manager) return -1;
+-#ifdef MHI2Q_BRIDGE_SI_TRANSPORT
++#ifdef SI_HAVE_CINEMO_EXTRAS
+     extern int si_location_install(void);
+     if(!si_location_install())return -1;
+ #endif
+@@ -114,7 +118,7 @@ int si_transport_install(void *native_manager) {
+     volatile uint32_t *table=SERVICE_TABLE;
+     if(installed) return manager==native_manager &&
+         table[0]==(uint32_t)(uintptr_t)init && table[1]==(uint32_t)(uintptr_t)setup &&
+-        table[14]==(uint32_t)(uintptr_t)notify &&
++        table[DIO_SI_NOTIFY_INDEX]==(uint32_t)(uintptr_t)notify &&
+         *NOTIFY_SLOT==(uint32_t)(uintptr_t)notify_base44 ? 1:-1;
+     const uint32_t expected[]={0x165348,0x16652c,0x1652a0,0x1655a4,
+         0x164ac0,0x164ea8,0x164f54,0x166b60,0x166d20,0x167174,
+@@ -130,15 +134,15 @@ int si_transport_install(void *native_manager) {
+     volatile uint32_t *notify_slot=(volatile uint32_t *)(uintptr_t)syms->si_svc_notify_slot;
+     if(installed) return manager==native_manager &&
+         table[0]==(uint32_t)(uintptr_t)init && table[1]==(uint32_t)(uintptr_t)setup &&
+-        table[14]==(uint32_t)(uintptr_t)notify &&
++        table[DIO_SI_NOTIFY_INDEX]==(uint32_t)(uintptr_t)notify &&
+         *notify_slot==(uint32_t)(uintptr_t)notify_base44 ? 1:-1;
+     if(table[0]!=syms->si_svc_init_fn || table[1]!=syms->si_svc_setup_fn ||
+-       table[14]!=syms->si_svc_notify_fn || *notify_slot!=syms->si_svc_notify_thunk) return -1;
++       table[DIO_SI_NOTIFY_INDEX]!=syms->si_svc_notify_fn || *notify_slot!=syms->si_svc_notify_thunk) return -1;
+ #endif
+     manager=native_manager;
+     table[0]=(uint32_t)(uintptr_t)init;
+     table[1]=(uint32_t)(uintptr_t)setup;
+-    table[14]=(uint32_t)(uintptr_t)notify;
++    table[DIO_SI_NOTIFY_INDEX]=(uint32_t)(uintptr_t)notify;
+     *notify_slot=(uint32_t)(uintptr_t)notify_base44;
+     __sync_synchronize();
+     installed=1;
+diff --git a/wireless/receiver_bridge/test_dio_symbols_mhi2.c b/wireless/receiver_bridge/test_dio_symbols_mhi2.c
+new file mode 100644
+index 0000000..f5d2145
+--- /dev/null
++++ b/wireless/receiver_bridge/test_dio_symbols_mhi2.c
+@@ -0,0 +1,129 @@
++/* Host unit test for wireless/receiver_bridge/dio_symbols.h.
++ *
++ * Loads real MHI2Q dio_manager ELF32 images (passed on argv as
++ * <label>=<path>) and verifies that dio_symbols_resolve_from()
++ * resolves all 29 symbols/addresses uniquely and fails closed on
++ * corrupted signatures, missing .dynsym entries, or truncated segments.
++ */
++#define _GNU_SOURCE
++#define CARPLAY_DIO_SYMBOLS_IMPL
++#include "dio_symbols.h"
++
++#include <assert.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++struct elf_image {
++    uint8_t *buf;
++    size_t len;
++    uint32_t rx_va, rx_off, rx_sz;
++    uint32_t rw_va, rw_off, rw_sz;
++    uint32_t dynsym_off, dynsym_sz, dynsym_entsz;
++    uint32_t dynstr_off, dynstr_sz;
++};
++
++static uint16_t rd16(const uint8_t *p) { uint16_t v; memcpy(&v, p, 2); return v; }
++static uint32_t rd32(const uint8_t *p) { uint32_t v; memcpy(&v, p, 4); return v; }
++
++static int load_elf(const char *path, struct elf_image *img)
++{
++    FILE *f = fopen(path, "rb");
++    uint32_t phoff, shoff;
++    uint16_t phent, phnum, shent, shnum, i;
++    if (!f) return 0;
++    memset(img, 0, sizeof(*img));
++    fseek(f, 0, SEEK_END);
++    long sz = ftell(f);
++    if (sz <= 64) { fclose(f); return 0; }
++    fseek(f, 0, SEEK_SET);
++    img->buf = malloc((size_t)sz);
++    if (!img->buf || fread(img->buf, 1, (size_t)sz, f) != (size_t)sz) {
++        free(img->buf); fclose(f); return 0;
++    }
++    fclose(f);
++    img->len = (size_t)sz;
++    phoff = rd32(img->buf + 28);
++    shoff = rd32(img->buf + 32);
++    phent = rd16(img->buf + 42);
++    phnum = rd16(img->buf + 44);
++    shent = rd16(img->buf + 46);
++    shnum = rd16(img->buf + 48);
++    for (i = 0; i < phnum; ++i) {
++        const uint8_t *ph = img->buf + phoff + (size_t)i * phent;
++        uint32_t ptype = rd32(ph + 0), poff = rd32(ph + 4), pva = rd32(ph + 8);
++        uint32_t pfsz = rd32(ph + 16), pfl = rd32(ph + 24);
++        if (ptype != 1 || !pfsz) continue;
++        if ((pfl & 1u) && !img->rx_sz) { img->rx_va = pva; img->rx_off = poff; img->rx_sz = pfsz; }
++        else if ((pfl & 2u) && !img->rw_sz) { img->rw_va = pva; img->rw_off = poff; img->rw_sz = pfsz; }
++    }
++    for (i = 0; i < shnum; ++i) {
++        const uint8_t *sh = img->buf + shoff + (size_t)i * shent;
++        uint32_t shtype = rd32(sh + 4);
++        if (shtype == 11u) { /* SHT_DYNSYM */
++            uint32_t link = rd32(sh + 24);
++            const uint8_t *str = img->buf + shoff + (size_t)link * shent;
++            img->dynsym_off = rd32(sh + 16);
++            img->dynsym_sz = rd32(sh + 20);
++            img->dynsym_entsz = rd32(sh + 36);
++            img->dynstr_off = rd32(str + 16);
++            img->dynstr_sz = rd32(str + 20);
++            break;
++        }
++    }
++    return img->rx_sz && img->rw_sz && img->dynsym_sz && img->dynsym_entsz >= 16;
++}
++
++static uint32_t elf_dynsym_lookup(const char *name, void *ctx)
++{
++    const struct elf_image *img = ctx;
++    uint32_t off;
++    for (off = 0; off + img->dynsym_entsz <= img->dynsym_sz; off += img->dynsym_entsz) {
++        const uint8_t *ent = img->buf + img->dynsym_off + off;
++        uint32_t st_name = rd32(ent + 0);
++        uint32_t st_value = rd32(ent + 4);
++        if (st_name < img->dynstr_sz && st_value != 0) {
++            const char *sname = (const char *)(img->buf + img->dynstr_off + st_name);
++            if (strcmp(sname, name) == 0) return st_value;
++        }
++    }
++    return 0;
++}
++
++static uint32_t fail_lookup(const char *name, void *ctx)
++{
++    (void)name; (void)ctx;
++    return 0;
++}
++
++/* MHI2-Prüfung: Gruppen A bis F müssen auf dem dio_manager von K3346 genau die
++ * statisch bestimmten Adressen liefern; ohne -DDIO_MHI2_BRIDGE_ACTIVE bleibt er gesperrt (Stufe 12). */
++int main(int argc, char **argv)
++{
++    struct elf_image img; struct dio_symbols s; int ok, bad = 0;
++    if (argc != 2 || !load_elf(argv[1], &img)) { fprintf(stderr, "usage: %s dio_manager\n", argv[0]); return 2; }
++    ok = dio_symbols_resolve_from(img.buf + img.rx_off, img.rx_va, img.rx_sz,
++                                  img.buf + img.rw_off, img.rw_va, img.rw_sz, elf_dynsym_lookup, &img, &s);
++    printf("valid=%d fail_stage=%d\n", ok, s.fail_stage);
++#define CHK(f, want) do { printf("%-22s %#x %s\n", #f, s.f, s.f == (want) ? "ok" : "ABWEICHUNG"); if (s.f != (want)) bad++; } while (0)
++    CHK(dio_manager_vptr, 0x19c670u); CHK(dio_manager_dtor, 0x13d76cu);
++    CHK(init_fn, 0x1248a0u); CHK(manager_new_return, 0x1248f8u); CHK(next_new_return, 0x124918u);
++    CHK(kill_stop_call, 0x15d608u); CHK(kill_caller, 0x15d61cu);
++    CHK(iface_set_site, 0x14171cu); CHK(iface_caller, 0x141734u); CHK(iface_prop, 0x18cff0u);
++    CHK(display_dims_fn, 0x14a1f8u); CHK(start_airplay_fn, 0x13b1b4u); CHK(stop_airplay_fn, 0x13813cu);
++    CHK(delegate_slot3, 0x13bfc8u); CHK(delegate_slot5, 0x13b4f4u); CHK(delegate_slot6, 0x13897cu);
++    CHK(set_delegate_call, 0x141878u); CHK(set_delegate_caller, 0x141890u);
++    CHK(prop_post_wait, 0x13c024u); CHK(prop_wait_wrapper, 0x13b1a8u); CHK(prop_wait_entry, 0x11bbf8u);
++    CHK(prop_worker_result, 0x13b3d8u); CHK(prop_copy_helper, 0x13b254u); CHK(prop_signal_entry, 0x11ba60u);
++    CHK(prop_dtor_release, 0x13d8c8u);
++    CHK(si_svc_vtable, 0x19cc30u); CHK(si_svc_init_fn, 0x147e68u); CHK(si_svc_setup_fn, 0x1491acu);
++    CHK(si_svc_notify_fn, 0x147bd0u); CHK(si_svc_notify_slot, 0x19cc94u); CHK(si_svc_notify_thunk, 0x147bc8u);
++    CHK(si_svc_state_fn, 0x147460u); CHK(sharedptr_assign, 0x1157e0u);
++#ifdef DIO_MHI2_BRIDGE_ACTIVE
++    if (!ok || s.fail_stage != 0) { printf("FEHLER: erwartet valid=1, fail_stage=0\n"); bad++; }
++#else
++    if (ok || s.fail_stage != 12) { printf("FEHLER: erwartet valid=0, fail_stage=12 (gesperrt)\n"); bad++; }
++#endif
++    printf(bad ? "FEHLGESCHLAGEN (%d)\n" : "BESTANDEN (%d Abweichungen)\n", bad);
++    return bad ? 1 : 0;
++}
+diff --git a/wireless/si/build_si_adapter.sh b/wireless/si/build_si_adapter.sh
+index 1717c08..cfe72e7 100755
+--- a/wireless/si/build_si_adapter.sh
++++ b/wireless/si/build_si_adapter.sh
+@@ -43,6 +43,8 @@ if [ "${SI_BUILD_DIAGNOSTIC:-0}" = 1 ]; then
+ fi
+ 
+ FLAGS="-O2 -fPIC -fvisibility=hidden -std=gnu99 -Wall -Wextra -Werror -mfpu=neon -mfloat-abi=softfp"
++# MHI2: SI_EXTRA_CFLAGS=-DSI_TARGET_MHI2_K3346 (siehe si_layout.h)
++FLAGS="$FLAGS ${SI_EXTRA_CFLAGS:-}"
+ EXTRA_OBJECTS=
+ if [ "${SI_BUILD_STAGE2:-0}" = 1 ]; then
+     FLAGS="$FLAGS -DSI_STAGE2"
+@@ -89,7 +91,7 @@ DOCKER_USER_ARGS=()
+ DOCKER_UID="$(resolve_docker_build_user)"
+ [ -n "$DOCKER_UID" ] && DOCKER_USER_ARGS=(--user "$DOCKER_UID")
+ rm -f "$OUT/$OUT_NAME"
+-docker run --rm --platform=linux/amd64 "${DOCKER_USER_ARGS[@]}" -e SI_BUILD_STAGE2="$SI_BUILD_STAGE2" -e SI_BUILD_DIAGNOSTIC="$SI_BUILD_DIAGNOSTIC" -v "$REPO":/src "$IMG" bash "/src/${OUT#"$REPO/"}/.docker_build.sh"
++docker run --rm --platform=linux/amd64 ${DOCKER_USER_ARGS[@]+"${DOCKER_USER_ARGS[@]}"} -e SI_EXTRA_CFLAGS="${SI_EXTRA_CFLAGS:-}" -e SI_BUILD_STAGE2="$SI_BUILD_STAGE2" -e SI_BUILD_DIAGNOSTIC="$SI_BUILD_DIAGNOSTIC" -v "$REPO":/src "$IMG" bash "/src/${OUT#"$REPO/"}/.docker_build.sh"
+ 
+ echo "built: $OUT/$OUT_NAME"
+ shasum -a 256 "$OUT/$OUT_NAME"
+diff --git a/wireless/si/si_adapter.c b/wireless/si/si_adapter.c
+index 21810f3..2009375 100755
+--- a/wireless/si/si_adapter.c
++++ b/wireless/si/si_adapter.c
+@@ -532,6 +532,15 @@ static void *worker_main(void *arg) {
+      * the registered native CarPlay listener. Timeout leaves root unpublished. */
+     disabled_stage="controller readiness";
+     for (int attempt = 0; !controller_ready(); ++attempt) {
++        if (attempt == 50 || attempt == SI_READY_WAIT_SECONDS * 10) {
++            /* MHI2-Diagnose: welche Bedingung der Bereitschaftspruefung fehlt */
++            extern unsigned si_guard_ready_diag(si_read_memory, void *, uint32_t out[8]);
++            uint32_t v[8];
++            unsigned m = si_guard_ready_diag(read_memory, &g_memfd, v);
++            log_line("ready diag t=%ds ok=%#x ctrl=%#x impl=%#x state=%#x reg=%#x want=%#x vt=%#x disp=%#x want=%#x",
++                     attempt / 10, m, (unsigned)v[0], (unsigned)v[1], (unsigned)v[2], (unsigned)v[3],
++                     (unsigned)v[4], (unsigned)v[5], (unsigned)v[6], (unsigned)v[7]);
++        }
+         if (attempt == SI_READY_WAIT_SECONDS * 10) goto disabled;
+         usleep(100000);
+     }
+diff --git a/wireless/si/si_layout.h b/wireless/si/si_layout.h
+new file mode 100644
+index 0000000..3c66e86
+--- /dev/null
++++ b/wireless/si/si_layout.h
+@@ -0,0 +1,85 @@
++/* Strukturabstaende im smartphone_integrator je Zielgeraet.
++ * Standard (ohne Schalter): MHI2Q, Werte unveraendert aus Lukas Quelltext.
++ * -DSI_TARGET_MHI2_K3346: MHI2, MU1438, MHI2_ER_AUG22_K3346. Statisch hergeleitet,
++ * nichts davon am Geraet geprueft. Belege: MMI_Erkenntnisse.md, Abschnitt 6. */
++#ifndef SI_LAYOUT_H
++#define SI_LAYOUT_H
++#ifndef SI_TARGET_MHI2_K3346
++#define SI_L_DP_OFF 264u
++#define SI_L_INFO_SIZE 200u
++#define SI_L_RECORD_SIZE 208u
++#define SI_L_DP_LIST_COUNT 440u
++#define SI_L_DP_LIST_ARRAY 448u
++#define SI_L_DP_PUBLISH_ARG 232u
++#define SI_L_DP_APP 1240u
++#define SI_L_DP_STATE 1244u
++#define SI_L_DP_DEVICE 1256u
++#define SI_L_DP_PREPARE_FLAG 1272u
++#define SI_L_REC_TYPE 28u
++#define SI_L_REC_NAME 36u
++#define SI_L_INFO_VENDOR 8u
++#define SI_L_INFO_TYPE 20u
++#define SI_L_INFO_METHODS 24u
++#define SI_L_INFO_NAME 28u
++#define SI_L_INFO_KEY 68u
++#define SI_L_INFO_STRINGS 4u
++#define SI_L_INFO_TAIL_A 188u
++#define SI_L_INFO_TAIL_B 192u
++#define SI_L_STATE_VT_CANCEL 32u
++#define SI_L_CTRL_IMPL 0xcc4u
++#define SI_L_IMPL_STATE 0x90u
++#define SI_L_CTRL_LISTENER 0xd8u
++#define SI_L_CTRL_EVENT_SOURCE (3272u+8u)
++#define SI_L_HANDLER_DP 40u
++#define SI_L_HANDLER_EVENT 248u
++#define SI_L_HANDLER_PENDING 48u
++#define SI_L_HANDLER_JOB_FIRST 56u
++#define SI_L_HANDLER_JOB_LAST 76u
++#else
++/* --- belegt (Disassembly von b5_smartphone_integrator) --- */
++#define SI_L_DP_OFF 264u            /* 0x108, Aufrufstellen 0x163e50 und 0x18c1f0 */
++#define SI_L_RECORD_SIZE 168u       /* 0xa8, record_ctor 0x1680c0 */
++#define SI_L_INFO_SIZE 160u         /* RECORD_SIZE - 8 */
++#define SI_L_DP_LIST_COUNT 384u     /* 0x180, cleanup 0x1826ac */
++#define SI_L_DP_LIST_ARRAY 392u     /* 0x188, cleanup 0x1826b8 */
++#define SI_L_DP_PUBLISH_ARG 216u    /* 0xd8, 0x18c1f0 */
++#define SI_L_DP_APP 1016u           /* 0x3f8 */
++#define SI_L_DP_DEVICE 1032u        /* 0x408 */
++#define SI_L_REC_TYPE 24u           /* Verbindungstyp, 2 = WLAN */
++#define SI_L_REC_NAME 32u
++#define SI_L_INFO_VENDOR 8u
++#define SI_L_INFO_TYPE 16u
++#define SI_L_INFO_METHODS 20u
++#define SI_L_INFO_NAME 24u
++#define SI_L_INFO_STRINGS 3u        /* drei Texte zu je 40 Byte */
++#define SI_L_CTRL_IMPL 0xa6cu       /* 0x18987c */
++#define SI_L_CTRL_LISTENER 0xd8u    /* am Geraet gemessen 26.12.2026 (reg = ctrl+0xd8); Thunk 0x165604 zieht 0xdc ab = Vtable-Teil bei +4 */
++#define SI_L_HANDLER_DP 40u         /* cleanup 0x182634 */
++#define SI_L_HANDLER_EVENT 184u     /* 0xb8, cleanup 0x182674 */
++#define SI_L_HANDLER_PENDING 56u    /* 0x38, cleanup 0x182678 */
++#define SI_L_DP_STATE 1020u         /* 0x3fc, gleiche Schreibstellen wie MHI2Q +0x4dc (0x187014, 0x1871a8, 0x188920) */
++#define SI_L_DP_PREPARE_FLAG 1048u  /* 0x418, 0x188e10 spiegelt MHI2Q 0x186804 (vor remove_phone) */
++#define SI_L_IMPL_STATE 0x88u       /* Konstruktor 0x1830f0 (-1), startClass 0x182f48 (2), Rueckruf 0x182c84 (0) */
++#define SI_L_STATE_VT_CANCEL 32u    /* Vtable +0x20 wie MHI2Q: Thunk 0x163cec, Aufrufe 0x163ba4, 0x1642a0 */
++#define SI_L_CTRL_EVENT_SOURCE (0xa70u+8u) /* Objekt in Controller +0xa70 (0x165c40, 0x164a80), Quelle bei +8 (0x171e18) */
++#define SI_L_HANDLER_JOB_FIRST 64u  /* 0x40; davor +0x3c; handler_kick 0x1819a0..0x1819d8 */
++#define SI_L_HANDLER_JOB_LAST 84u   /* 0x54 */
++#define SI_L_HANDLER_DONE_BYTE 88u  /* 0x58 muss != 0 sein (0x181b24); MHI2Q hat stattdessen ein Wort +0x50 == 0 */
++#define SI_L_HANDLER_EXTRA_ID 92u   /* 0x5c muss -1 sein (0x181b30) */
++#define SI_L_INFO_KEY 64u           /* zweiter Text = Schluessel/Adresse: 0x17e89c, publish 0x185ddc (deviceAddress) */
++#define SI_L_DP_APPCFG_COUNT 0x3e8u /* 0x167c00 */
++#define SI_L_DP_APPCFG_ARRAY 0x3f0u
++#define SI_L_APPCFG_NEEDS_DECODER 0x68u
++#define SI_L_DP_DECODER_READY 0x18u /* = Controller +0x120, gesetzt bei 0x165540 */
++/* Ereignisfelder in child_state() (+8, +16, +20, +25, +26, +28): gleich wie MHI2Q,
++ * Sender 0x12aea0..0x12af5c stimmen mit MHI2Q 0x125790..0x12584c ueberein. */
++/* --- abgeleitet, nicht einzeln belegt --- */
++#define SI_L_INFO_TAIL_A 144u       /* record+152 */
++#define SI_L_INFO_TAIL_B 148u       /* record+156 (Status) */
++/* Alle Werte stammen aus statischer Analyse. Nicht in Lukas Logik vorgesehen: MHI2-connect
++ * hat eine zusaetzliche Sperre "Decoder not ready" (Controller +0xf7c/+0xf80). */
++#ifndef SI_MHI2_STATIC_ONLY_ACK
++#error "MHI2 K3346: Werte nur statisch hergeleitet, nichts am Geraet geprueft. Bewusst bauen mit -DSI_MHI2_STATIC_ONLY_ACK (BAUANLEITUNG_MHI2.md)."
++#endif
++#endif
++#endif
+diff --git a/wireless/si/si_native.c b/wireless/si/si_native.c
+index 07dfcdc..0ef3486 100755
+--- a/wireless/si/si_native.c
++++ b/wireless/si/si_native.c
+@@ -12,16 +12,17 @@
+ #include <stdint.h>
+ #include <string.h>
+ 
+-#define DP_OFF 264u
+-#define INFO_SIZE 200u
+-#define RECORD_SIZE 208u
++#include "si_layout.h"
++#define DP_OFF SI_L_DP_OFF
++#define INFO_SIZE SI_L_INFO_SIZE
++#define RECORD_SIZE SI_L_RECORD_SIZE
+ static uint32_t get(const void *p, unsigned off) { return *(const uint32_t *)((const char *)p+off); }
+ static void put(void *p, unsigned off, uint32_t v) { *(uint32_t *)((char *)p+off)=v; }
+ static void *ptr(uint32_t v) { return (void *)(uintptr_t)v; }
+ static void *data(void *ctx) { return ptr(((struct si_native_context *)ctx)->controller+DP_OFF); }
+ static const struct si_cave_header *hdr(void) { return si_guard_header(); }
+ static void *find(void *dp, uint32_t id) {
+-    uint32_t n=get(dp,440), array=get(dp,448);
++    uint32_t n=get(dp,SI_L_DP_LIST_COUNT), array=get(dp,SI_L_DP_LIST_ARRAY);
+     if (n>100 || (n && !array)) return NULL;
+     for (uint32_t i=0;i<n;++i) {
+         void *r=ptr(get(ptr(array),i*4));
+@@ -33,11 +34,11 @@ static void publish(void *ctx) {
+     struct si_native_context *c=ctx;
+     const struct si_cave_header *h=hdr();
+     if (!h) return;
+-    ((void (*)(void *,void *,int))(uintptr_t)h->publish)(ptr(c->impl),ptr(c->controller+DP_OFF+232),1);
++    ((void (*)(void *,void *,int))(uintptr_t)h->publish)(ptr(c->impl),ptr(c->controller+DP_OFF+SI_L_DP_PUBLISH_ARG),1);
+ }
+ static int snapshot(void *ctx, struct si_native_status *s) {
+     void *dp=data(ctx);
+-    s->app=(int32_t)get(dp,1240); s->state=(int32_t)get(dp,1244); s->device=get(dp,1256);
++    s->app=(int32_t)get(dp,SI_L_DP_APP); s->state=(int32_t)get(dp,SI_L_DP_STATE); s->device=get(dp,SI_L_DP_DEVICE);
+     return 1;
+ }
+ static void string_set(void *s, const char *v) {
+@@ -46,6 +47,20 @@ static void string_set(void *s, const char *v) {
+     /* libutil setString: encoding 3 preserves validated UTF-8. */
+     ((void (*)(void *,const char *,int,unsigned,int))(uintptr_t)h->string_set_plt)(s,v,3,0,0);
+ }
++#ifdef SI_TARGET_MHI2_K3346
++/* Nachbau von 0x167c00: App-Eintrag in der Liste DataProxy +0x3e8/+0x3f0 suchen; braucht die
++ * App den Decoder (Byte +8+0x68 im Eintrag), gilt der Merker DataProxy +0x18. */
++static int decoder_ready(void *dp, uint32_t app) {
++    uint32_t n=get(dp,SI_L_DP_APPCFG_COUNT), array=get(dp,SI_L_DP_APPCFG_ARRAY);
++    if (!n || n>100 || !array) return 1;
++    for (uint32_t i=0;i<n;++i) {
++        const uint8_t *e=ptr(get(ptr(array),i*4));
++        if (e && get(e,0)==app)
++            return e[8+SI_L_APPCFG_NEEDS_DECODER] ? *((const uint8_t *)dp+SI_L_DP_DECODER_READY)!=0 : 1;
++    }
++    return 1;
++}
++#endif
+ static int receiver_available(void) {
+     const char *path=getenv("CARPLAY_DIO_OWNER_LOCK");
+     if (!path || !*path)
+@@ -66,24 +81,30 @@ static int upsert(void *ctx, uint32_t *id, const char *key, const char *name) {
+     void *dp=data(ctx);
+     void *record=*id?find(dp,*id):NULL;
+     if (record) {
+-        if (get(record,28)!=2) return SI_DENIED;
+-        string_set((char *)record+36,name); publish(ctx); return SI_OK;
++        if (get(record,SI_L_REC_TYPE)!=2) return SI_DENIED;
++        string_set((char *)record+SI_L_REC_NAME,name); publish(ctx); return SI_OK;
+     }
+     union { uint64_t alignment; unsigned char bytes[RECORD_SIZE]; } temporary;
+     memset(&temporary,0,sizeof(temporary));
+     ((void *(*)(void *))(uintptr_t)h->record_ctor)(temporary.bytes);
+     void *info=temporary.bytes+8;
+-    *(uint16_t *)((char *)info+8)=0x05ac;
+-    put(info,20,2); put(info,24,2);
+-    put(info,188,0); put(info,192,0);
+-    string_set((char *)info+28,name); string_set((char *)info+68,key);
++    *(uint16_t *)((char *)info+SI_L_INFO_VENDOR)=0x05ac;
++    put(info,SI_L_INFO_TYPE,2); put(info,SI_L_INFO_METHODS,2);
++    put(info,SI_L_INFO_TAIL_A,0); put(info,SI_L_INFO_TAIL_B,0);
++    string_set((char *)info+SI_L_INFO_NAME,name); string_set((char *)info+SI_L_INFO_KEY,key);
++#ifdef SI_TARGET_MHI2_K3346
++    /* MHI2: addUniqueID(dp, key, name) statt (dp, info); 0x16bdbc, Aufruf 0x17e910 */
++    uint32_t native_id=((uint32_t (*)(void *,void *,void *))(uintptr_t)h->upsert)(
++        dp,(char *)info+SI_L_INFO_KEY,(char *)info+SI_L_INFO_NAME);
++#else
+     uint32_t native_id=((uint32_t (*)(void *,void *))(uintptr_t)h->upsert)(dp,info);
++#endif
+     if (native_id && (!*id || native_id==*id)) {
+         *id=native_id;
+         ((void (*)(void *,uint32_t,void *))(uintptr_t)h->upsert_commit)(dp,native_id,info);
+     }
+-    for (unsigned i=0;i<4;++i)
+-        ((void *(*)(void *))(uintptr_t)h->string_dtor_plt)((char *)info+28+40*i);
++    for (unsigned i=0;i<SI_L_INFO_STRINGS;++i)
++        ((void *(*)(void *))(uintptr_t)h->string_dtor_plt)((char *)info+SI_L_INFO_NAME+40*i);
+     if (!native_id || native_id!=*id || !find(dp,*id)) return SI_UNAVAILABLE;
+     publish(ctx); return SI_OK;
+ }
+@@ -92,7 +113,7 @@ static int remove_phone(void *ctx, uint32_t id) {
+     if (!h) return SI_UNAVAILABLE;
+     void *dp=data(ctx), *r=find(dp,id);
+     if (!r) return SI_OK;
+-    if (get(r,28)!=2 || ((int32_t)get(dp,1240)!=-1 && get(dp,1256)==id)) return SI_BUSY;
++    if (get(r,SI_L_REC_TYPE)!=2 || ((int32_t)get(dp,SI_L_DP_APP)!=-1 && get(dp,SI_L_DP_DEVICE)==id)) return SI_BUSY;
+     ((void (*)(void *,uint32_t))(uintptr_t)h->remove_phone)(dp,id);
+     publish(ctx); return find(dp,id)?SI_UNAVAILABLE:SI_OK;
+ }
+@@ -102,10 +123,10 @@ static int activate(void *ctx, uint32_t id, uint32_t app) {
+     struct si_native_context *c=ctx;
+     void *dp=data(ctx);
+     if (!find(dp,id)) return SI_NOT_FOUND;
+-    if ((int32_t)get(dp,1240)!=-1 && get(dp,1256)!=id) return SI_BUSY;
++    if ((int32_t)get(dp,SI_L_DP_APP)!=-1 && get(dp,SI_L_DP_DEVICE)!=id) return SI_BUSY;
+     if (!receiver_available()) return SI_BUSY;
+     ((void (*)(void *,uint32_t,uint32_t))(uintptr_t)h->connect_fn)(ptr(c->controller),id,app);
+-    if (get(dp,1256)==id && get(dp,1240)==app) return SI_OK;
++    if (get(dp,SI_L_DP_DEVICE)==id && get(dp,SI_L_DP_APP)==app) return SI_OK;
+     int coding_ok=((int (*)(void *,uint32_t,uint32_t))(uintptr_t)h->chk_app_dev)(dp,app,id);
+     int fec_ok=((int (*)(void *,uint32_t))(uintptr_t)h->chk_app_ok)(dp,app);
+     if (!coding_ok && !fec_ok) return SI_DENIED_FEC_CODING;
+@@ -118,10 +139,10 @@ static int cancel(void *ctx, uint32_t id) {
+     const struct si_cave_header *h=hdr();
+     if (!h) return SI_UNAVAILABLE;
+     struct si_native_context *c=ctx; void *dp=data(ctx);
+-    if ((int32_t)get(dp,1240)==-1 || get(dp,1256)!=id) return SI_OK;
++    if ((int32_t)get(dp,SI_L_DP_APP)==-1 || get(dp,SI_L_DP_DEVICE)!=id) return SI_OK;
+     void *state=((void *(*)(void *))(uintptr_t)h->get_state)(ptr(c->controller));
+     if (!state) return SI_UNAVAILABLE;
+-    uint32_t vt=get(state,0), fn=get(ptr(vt),32);
++    uint32_t vt=get(state,0), fn=get(ptr(vt),SI_L_STATE_VT_CANCEL);
+     if (!fn) return SI_UNAVAILABLE;
+     ((void (*)(void *,uint32_t,int))(uintptr_t)fn)(state,id,1);
+     return SI_OK;
+@@ -134,7 +155,7 @@ static int child_state(void *ctx,uint32_t kind,uint32_t value,uint32_t cookie) {
+     if (!h) return SI_UNAVAILABLE;
+     struct si_native_context *c=ctx;
+     if(kind>SI_ASI_RESTART)return SI_BAD_REQUEST;
+-    void *source=ptr(c->controller+3272+8);
++    void *source=ptr(c->controller+SI_L_CTRL_EVENT_SOURCE);
+     void *event=((void *(*)(void))(uintptr_t)h->ev_ctors[kind])();
+     if(!event)return SI_UNAVAILABLE;
+     put(event,8,get(source,8));put(event,16,get(source,16));put(event,20,get(source,20));
+@@ -153,34 +174,38 @@ int si_native_child_transport(void) {
+     uint32_t controller=get(ptr(h->controller_ptr),0);
+     if (!controller) return -1;
+     void *dp=ptr(controller+DP_OFF);
+-    if (get(dp,1240)!=0) return -1;
+-    uint32_t id=get(dp,1256); void *r=find(dp,id);
+-    if (r && get(r,28)==1) return 0;
+-    if (si_control_wireless(id) || (r && get(r,28)==2)) return 1;
++    if (get(dp,SI_L_DP_APP)!=0) return -1;
++    uint32_t id=get(dp,SI_L_DP_DEVICE); void *r=find(dp,id);
++    if (r && get(r,SI_L_REC_TYPE)==1) return 0;
++    if (si_control_wireless(id) || (r && get(r,SI_L_REC_TYPE)==2)) return 1;
+     return -1;
+ }
+ 
+ static int wireless_handler(void *handler, uint32_t *id) {
+-    void *dp=ptr(get(handler,40)); *id=get(dp,1256);
++    void *dp=ptr(get(handler,SI_L_HANDLER_DP)); *id=get(dp,SI_L_DP_DEVICE);
+     void *r=find(dp,*id);
+-    return si_control_wireless(*id) || (r && get(r,28)==2);
++    return si_control_wireless(*id) || (r && get(r,SI_L_REC_TYPE)==2);
+ }
+ static void event(void *handler, uint32_t state) {
+     const struct si_cave_header *h=hdr();
+     if (!h) return;
+-    ((void (*)(void *,uint32_t *))(uintptr_t)h->handler_event)((char *)handler+248,&state);
++    ((void (*)(void *,uint32_t *))(uintptr_t)h->handler_event)((char *)handler+SI_L_HANDLER_EVENT,&state);
+ }
+ static void reset_jobs(void *h, uint32_t pending) {
+-    put(h,48,pending); put(h,52,UINT32_MAX);
+-    for (unsigned off=56;off<=76;off+=4) put(h,off,UINT32_MAX);
+-    put(h,80,0);
++    put(h,SI_L_HANDLER_PENDING,pending); put(h,SI_L_HANDLER_JOB_FIRST-4u,UINT32_MAX);
++    for (unsigned off=SI_L_HANDLER_JOB_FIRST;off<=SI_L_HANDLER_JOB_LAST;off+=4) put(h,off,UINT32_MAX);
++#ifdef SI_TARGET_MHI2_K3346
++    *((uint8_t *)h+SI_L_HANDLER_DONE_BYTE)=1; put(h,SI_L_HANDLER_EXTRA_ID,UINT32_MAX);
++#else
++    put(h,SI_L_HANDLER_JOB_LAST+4u,0);
++#endif
+ }
+ int32_t si_native_prepare(void *h, uint32_t retry, uint32_t unused) {
+     const struct si_cave_header *ch=hdr();
+     (void)unused; uint32_t id;
+     if (!ch || !wireless_handler(h,&id)) return 0;
+     if (!receiver_available() || !si_control_prepare(id)) { event(h,11); return 1; }
+-    void *dp=ptr(get(h,40)); put(dp,1272,0);
++    void *dp=ptr(get(h,SI_L_HANDLER_DP)); put(dp,SI_L_DP_PREPARE_FLAG,0);
+     reset_jobs(h,retry?3u:1u);
+     if (!retry) event(h,16);
+     ((void (*)(void *,int))(uintptr_t)ch->handler_kick)(h,1);
+@@ -197,13 +222,19 @@ int32_t si_native_cleanup(void *h, uint32_t error, uint32_t port_reset) {
+ int32_t si_native_connect(void *controller, uint32_t device, uint32_t app) {
+     const struct si_cave_header *h=hdr();
+     if (!h) return 0;
+-    struct si_native_context ctx={(uint32_t)(uintptr_t)controller,get(controller,0xcc4)};
++    struct si_native_context ctx={(uint32_t)(uintptr_t)controller,get(controller,SI_CONTROLLER_IMPL_OFF)};
+     void *dp=data(&ctx), *r=find(dp,device);
+-    if (r && get(r,28)==2) {
++#ifdef SI_TARGET_MHI2_K3346
++    /* MHI2-connect (0x16546c) prueft zuerst, ob der Decoder bereit ist, merkt sich sonst die
++     * Anfrage in Controller +0xf7c/+0xf80 und wiederholt connect spaeter (0x16553c). Solange
++     * er nicht bereit ist, bleibt die Anfrage beim Original. */
++    if (!decoder_ready(dp,app)) return 0;
++#endif
++    if (r && get(r,SI_L_REC_TYPE)==2) {
+         if (app!=0) return 1;
+         return si_control_connect_wireless(&ctx, device) ? 0 : 1;
+     }
+-    if (!r || get(r,28)!=1 || app>3 ||
++    if (!r || get(r,SI_L_REC_TYPE)!=1 || app>3 ||
+         !((int (*)(void *,uint32_t,uint32_t))(uintptr_t)h->chk_app_dev)(dp,app,device) ||
+         !((int (*)(void *,uint32_t))(uintptr_t)h->chk_app_ok)(dp,app) ||
+         !((int (*)(void *,uint32_t,uint32_t))(uintptr_t)h->chk_dev_app)(dp,device,app)) return 0;
+@@ -215,5 +246,5 @@ int32_t si_native_carplay_device(void *dp, uint32_t app, uint32_t device) {
+     uint32_t controller=get(ptr(h->controller_ptr),0);
+     if (!controller || dp!=ptr(controller+DP_OFF) || app!=0) return 0;
+     void *r=find(dp,device);
+-    return r && get(r,28)==2 && si_control_prepare(device);
++    return r && get(r,SI_L_REC_TYPE)==2 && si_control_prepare(device);
+ }
+diff --git a/wireless/si/si_runtime_guard.c b/wireless/si/si_runtime_guard.c
+index e868ddb..26ec222 100755
+--- a/wireless/si/si_runtime_guard.c
++++ b/wireless/si/si_runtime_guard.c
+@@ -181,7 +181,7 @@ int si_guard_ready(si_read_memory read_memory, void *ctx,
+         !read_word(read_memory, ctx, c + SI_CONTROLLER_IMPL_OFF, &impl) || !pointer_ok(impl) ||
+         !read_word(read_memory, ctx, impl + SI_IMPL_STATE_OFF, &state) || state != 0 ||
+         !read_word(read_memory, ctx, reg_arr + 4u * SI_VA_CTRL_AO_ID, &listener) ||
+-        !pointer_ok(listener) || listener != c + 0xd8u ||
++        !pointer_ok(listener) || listener != c + SI_L_CTRL_LISTENER ||
+         !read_word(read_memory, ctx, listener + 4u, &vt) || !pointer_ok(vt) ||
+         !read_word(read_memory, ctx, vt + g_dispatch_off, &dispatch) || dispatch != exp_disp ||
+         !read_word(read_memory, ctx, ctrl_ptr, &again) || again != c ||
+@@ -193,3 +193,23 @@ int si_guard_ready(si_read_memory read_memory, void *ctx,
+     snapshot->listener = listener;
+     return 1;
+ }
++
++/* MHI2-Diagnose: liest dieselben Stellen wie si_guard_ready ohne Abbruch und liefert die Werte.
++ * out[0]=controller, [1]=impl, [2]=state, [3]=listener (Registrierung), [4]=erwarteter listener,
++ * [5]=vtable, [6]=dispatch, [7]=erwarteter dispatch; Rueckgabe: Bitmaske der gelungenen Lesezugriffe. */
++unsigned si_guard_ready_diag(si_read_memory read_memory, void *ctx, uint32_t out[8]) {
++    unsigned ok = 0;
++    uint32_t c = 0, impl = 0, state = 0, listener = 0, vt = 0, dispatch = 0;
++    memset(out, 0, 8 * sizeof(uint32_t));
++    if (!read_memory || !g_cave_valid) return 0;
++    if (read_word(read_memory, ctx, g_cave_hdr.controller_ptr, &c)) ok |= 1u;
++    if (pointer_ok(c) && read_word(read_memory, ctx, c + SI_CONTROLLER_IMPL_OFF, &impl)) ok |= 2u;
++    if (pointer_ok(impl) && read_word(read_memory, ctx, impl + SI_IMPL_STATE_OFF, &state)) ok |= 4u;
++    if (read_word(read_memory, ctx, g_cave_hdr.registration_array + 4u * SI_VA_CTRL_AO_ID, &listener)) ok |= 8u;
++    if (pointer_ok(listener) && read_word(read_memory, ctx, listener + 4u, &vt)) ok |= 16u;
++    if (pointer_ok(vt) && read_word(read_memory, ctx, vt + g_dispatch_off, &dispatch)) ok |= 32u;
++    out[0] = c; out[1] = impl; out[2] = state; out[3] = listener;
++    out[4] = c ? c + SI_L_CTRL_LISTENER : 0; out[5] = vt; out[6] = dispatch;
++    out[7] = g_cave_hdr.listener_dispatch;
++    return ok;
++}
+diff --git a/wireless/si/si_runtime_guard.h b/wireless/si/si_runtime_guard.h
+index 17b49ee..0bb2a22 100755
+--- a/wireless/si/si_runtime_guard.h
++++ b/wireless/si/si_runtime_guard.h
+@@ -8,8 +8,9 @@
+ typedef int (*si_read_memory)(void *, uint32_t, void *, size_t);
+ struct si_ready_snapshot { uint32_t controller, impl, listener; };
+ 
+-#define SI_CONTROLLER_IMPL_OFF 0xcc4u
+-#define SI_IMPL_STATE_OFF 0x90u
++#include "si_layout.h"
++#define SI_CONTROLLER_IMPL_OFF SI_L_CTRL_IMPL
++#define SI_IMPL_STATE_OFF SI_L_IMPL_STATE
+ 
+ /* Native FakeConnectJob virtual slots, without the two ABI prefix words:
+  * five on US/ER/JP, six on the CN trains. */
+diff --git a/wireless/si/si_startup.c b/wireless/si/si_startup.c
+index f599347..28cb818 100644
+--- a/wireless/si/si_startup.c
++++ b/wireless/si/si_startup.c
+@@ -32,6 +32,73 @@ static int hook_variable(const char *entry) {
+            (entry[size] == '=' || entry[size] == '_');
+ }
+ 
++#ifdef SI_STARTUP_BOOT_SCRIPT
++#include <sys/wait.h>
++/* MHI2-Dauerbetrieb: Startzaehler. Vor jedem Start um eins erhoeht, vom Begleitskript nach
++ * stabilem Lauf auf 0 gesetzt. Nach SI_STARTUP_MAX_TRIES Starts ohne Erfolg - oder wenn sich
++ * der Zaehler nicht schreiben laesst - startet nur noch das Original. */
++#ifndef SI_STARTUP_MAX_TRIES
++#define SI_STARTUP_MAX_TRIES 4
++#endif
++static int count_start(void) {
++    char text[8]; int tries = 0;
++    int fd = open(SI_STARTUP_COUNTER, O_RDONLY);
++    if (fd >= 0) {
++        ssize_t n = read(fd, text, 1);
++        close(fd);
++        if (n == 1) {
++            if (text[0] < '0' || text[0] > '9') return -1;
++            tries = text[0] - '0';
++        }
++    } else if (errno != ENOENT) return -1;
++    if (tries >= SI_STARTUP_MAX_TRIES) return -1;
++    fd = open(SI_STARTUP_COUNTER, O_WRONLY | O_CREAT | O_TRUNC, 0600);
++    if (fd < 0) return -1;
++    text[0] = (char)('0' + tries + 1); text[1] = '\n';
++    int ok = write(fd, text, 2) == 2 && fsync(fd) == 0;
++    if (close(fd) != 0) ok = 0;
++    if (!ok) return -1;
++    fprintf(stderr, "si-startup: permanent start, attempt %d\n", tries + 1);
++    return 0;
++}
++/* Begleitskript abgekoppelt starten: eigener Vater, eigene Sitzung, keine geerbten Dateien.
++ * Ein Fehler hier darf den Smartphone-Dienst nie aufhalten. */
++static void start_companion(void) {
++    if (access(SI_STARTUP_BOOT_SCRIPT, R_OK) != 0) return;
++    fflush(NULL);
++    pid_t child = fork();
++    if (child < 0) { perror("si-startup: companion"); return; }
++    if (child == 0) {
++        if (setsid() < 0) _exit(1);
++        pid_t inner = fork();
++        if (inner != 0) _exit(inner < 0);
++        for (int fd = 0; fd < 256; ++fd) close(fd);
++        if (open("/dev/null", O_RDWR) != 0 || dup2(0, 1) < 0 || dup2(0, 2) < 0) _exit(1);
++        (void)unsetenv("LD_PRELOAD");
++        (void)chdir("/");
++        execl("/bin/sh", "sh", SI_STARTUP_BOOT_SCRIPT, (char *)NULL);
++        _exit(127);
++    }
++    int status;
++    while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}
++}
++#endif
++
++#ifdef SI_STARTUP_STOCK
++extern void sync(void);
++/* MHI2: Rueckfall auf den unveraenderten Smartphone-Dienst. Der Kandidat startet nur,
++ * wenn eine Dauer-Freigabe vorliegt oder eine Einmal-Freigabe verbraucht werden kann.
++ * Nach einem Fehlstart oder Neustart laeuft damit von selbst wieder das Original. */
++static void run_stock(char **argv, const char *why) {
++    fprintf(stderr, "si-startup: stock SI (%s)\n", why);
++    fflush(NULL);
++    unsetenv("LD_PRELOAD");
++    argv[0] = (char *)SI_STARTUP_STOCK;
++    execve(argv[0], argv, environ);
++    perror("si-startup: exec stock");
++}
++#endif
++
+ static int configure(void) {
+     /* Remove inherited test overrides, including CHILD_ENVS=wireless.
+      * Keep every unrelated factory variable, including LD_LIBRARY_PATH. */
+@@ -52,7 +119,13 @@ static int configure(void) {
+            setenv("CARPLAY_SI_HOOK", "1", 1) ||
+            setenv("CARPLAY_SI_HOOK_VERBOSE", "1", 1) ||
+            setenv("CARPLAY_SI_HOOK_TRACK_JOBS", "1", 1) ||
++#ifdef SI_STARTUP_NO_WIRELESS
++           /* MHI2: Probelauf nur mit Adapter, ohne drahtlose Geraete, solange diese Datei existiert. */
++           setenv("CARPLAY_SI_HOOK_WIRELESS",
++                  (SI_STARTUP_STAGE2 && access(SI_STARTUP_NO_WIRELESS, F_OK) != 0) ? "1" : "0", 1);
++#else
+            setenv("CARPLAY_SI_HOOK_WIRELESS", SI_STARTUP_STAGE2 ? "1" : "0", 1);
++#endif
+ }
+ 
+ int main(int argc, char **argv) {
+@@ -74,12 +147,31 @@ int main(int argc, char **argv) {
+         fprintf(pid_file, "%ld\n", (long)getpid());
+         fclose(pid_file);
+     }
++#ifdef SI_STARTUP_STOCK
++    if (access(SI_STARTUP_PERMANENT, F_OK) != 0) {
++        if (access(SI_STARTUP_ONESHOT, F_OK) != 0) { run_stock(argv, "not armed"); return 125; }
++        if (unlink(SI_STARTUP_ONESHOT) != 0) { run_stock(argv, "one-shot flag not removable"); return 125; }
++        sync();
++        fprintf(stderr, "si-startup: one-shot flag consumed\n");
++    }
++#ifdef SI_STARTUP_BOOT_SCRIPT
++    else {
++        if (count_start()) { run_stock(argv, "too many starts without success"); return 125; }
++        start_companion();
++    }
++#endif
++    if (configure()) { perror("si-startup: environment"); run_stock(argv, "environment"); return 126; }
++#else
+     if (configure()) { perror("si-startup: environment"); return 126; }
++#endif
+     fprintf(stderr, "si-startup: pid=%ld abi=%d exec=%s\n", (long)getpid(),
+             SI_STARTUP_STAGE2 ? 2 : 1, SI_STARTUP_DIR "/smartphone_integrator");
+     fflush(NULL);
+     argv[0] = (char *)SI_STARTUP_DIR "/smartphone_integrator";
+     execve(argv[0], argv, environ);
+     perror("si-startup: exec candidate");
++#ifdef SI_STARTUP_STOCK
++    run_stock(argv, "candidate not startable");
++#endif
+     return 127;
+ }

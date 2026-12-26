@@ -1,0 +1,25 @@
+--- /tmp/jp/java_patch/com/luka/carplay/applinks/CarPlayPresetHandler.java	2026-12-20 05:36:46.000000000 +0000
++++ src/com/luka/carplay/applinks/CarPlayPresetHandler.java	2026-12-24 22:34:48.228002923 +0000
+@@ -453,7 +453,8 @@
+         if (pm == null) return false;
+         try {
+             PresetStorageProvider storage = pm.getPresetStorageProvider();
+-            storage.setPresetPopupDataToStore(slot, storage.getNoEntryStoredPresetPopupData());
++            /* MHI2: getNoEntryStoredPresetPopupData() ist dort private */
++            storage.setPresetPopupDataToStore(slot, noEntryPopupData(storage));
+             storage.saveToPersistence(slot);
+             syncPinnedIconsForAllSlots();
+             refreshHeadline(pm);
+@@ -517,4 +518,12 @@
+         row.setSubLabel(subLabel != null ? subLabel : "CarPlay");
+         return row;
+     }
++
++    /** MHI2 (MU1438): die Stock-Methode ist private, daher per Reflection. */
++    private static PresetPopupData noEntryPopupData(PresetStorageProvider storage) throws Exception {
++        java.lang.reflect.Method m = PresetStorageProvider.class.getDeclaredMethod(
++            "getNoEntryStoredPresetPopupData", new Class[0]);
++        m.setAccessible(true);
++        return (PresetPopupData) m.invoke(storage, new Object[0]);
++    }
+ }

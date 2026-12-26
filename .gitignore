@@ -1,0 +1,18 @@
+# Nichts davon gehoert ins Repo: Audi-Programme, fremde Binaerdateien, Sicherungen, Geraeteprotokolle
+*.so
+*.jar
+*.jxe
+*.img
+*.core*
+*.log
+*.zip
+*.tgz
+*.pk8
+*.stock
+*.original.json
+iphone_bt.txt
+sicherung*/
+binaries_und_configs/
+__pycache__/
+.DS_Store
+._*

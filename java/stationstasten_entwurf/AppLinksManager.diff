@@ -1,0 +1,35 @@
+--- /tmp/jp/java_patch/com/luka/carplay/applinks/AppLinksManager.java	2026-12-20 05:36:46.000000000 +0000
++++ src/com/luka/carplay/applinks/AppLinksManager.java	2026-12-24 22:35:48.279002952 +0000
+@@ -17,7 +17,6 @@
+ import com.luka.carplay.framework.Log;
+ import com.luka.carplay.input.ConsoleKeyCarPlay;
+ import de.audi.app.terminalmode.device.TMDevice;
+-import de.audi.app.terminalmode.device.TMDeviceID;
+ import de.audi.atip.base.IFrameworkAccess;
+ import java.io.BufferedReader;
+ import java.io.File;
+@@ -265,9 +264,10 @@
+ 
+     private static String keyForDevice(TMDevice dev) {
+         if (dev == null) return null;
+-        TMDeviceID uid = dev.getUniqueID();
+-        String raw = (uid != null && uid.address != null && uid.address.length() > 0)
+-            ? uid.address
++        /* MHI2: TMDevice.getUniqueID() liefert dort direkt einen String (kein TMDeviceID) */
++        String uid = dev.getUniqueID();
++        String raw = (uid != null && uid.length() > 0)
++            ? uid
+             : ("name:" + friendlyName(dev));
+         return sanitizeId(raw);
+     }
+@@ -275,8 +275,8 @@
+     private static String friendlyName(TMDevice dev) {
+         String n = dev != null ? dev.getDevicename() : null;
+         if (n != null && n.length() > 0 && !"isNativeLittleEndian".equals(n)) return n;
+-        TMDeviceID uid = dev != null ? dev.getUniqueID() : null;
+-        return (uid != null && uid.address != null) ? uid.address : "iPhone";
++        String uid = dev != null ? dev.getUniqueID() : null;
++        return uid != null ? uid : "iPhone";
+     }
+ 
+     static String sanitizeId(String s) {

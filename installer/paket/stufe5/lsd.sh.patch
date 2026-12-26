@@ -1,0 +1,12 @@
+--- lsd.sh.stock
++++ lsd.sh.wcp
+@@ -392,0 +393,7 @@
++#WCP-BEGIN Zusatz-Jars mit Startzaehler; ohne Freigabe ist alles wie ab Werk
++WCP_JARS=""
++if [ "x$RUN_MODE" != "xswdl" ] && [ -f /mnt/app/root/hmi-zusatz/hmi_jars.sh ]; then
++	WCP_JARS=$(sh /mnt/app/root/hmi-zusatz/hmi_jars.sh 2>/dev/null)
++fi
++if [ "x$WCP_JARS" != "x" ]; then BOOTCLASSPATH="$BOOTCLASSPATH:$WCP_JARS"; fi
++#WCP-END
+@@ -396,0 +404 @@
++			if [ "x$WCP_JARS" != "x" ] && [ "x${jar##*/}" = "xNavActiveIgnore.jar" ]; then continue; fi #WCP

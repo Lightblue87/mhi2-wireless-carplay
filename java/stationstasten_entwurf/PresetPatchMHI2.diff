@@ -1,0 +1,163 @@
+--- /tmp/jp/tools/java/PresetPatch.java	2026-12-20 05:36:46.000000000 +0000
++++ PresetPatchMHI2.java	2026-12-24 22:34:48.228002923 +0000
+@@ -7,7 +7,10 @@
+  *   1. Capturing PresetManager at construction (CarPlayPresetHandler.registerPresetManager)
+  *   2. Mapping Preset.getIconType() for CarPlay executionType=8 to valid stock pill icons (2..6)
+  *   3. Binding cached app PNG icons via IconController in PresetController.configureLayoutStored/New. */
+-public final class PresetPatch {
++/** MHI2-Variante (MU1438, K3346) von Lukas PresetPatch. Entwurf, nicht am Geraet erprobt.
++ *  Unterschiede: Hashes der aus lsd.jxe umgewandelten MU1438-Klassen (jxe2jar 367e99b),
++ *  keine PresetManagerNAR-Eingriffe (Klasse fehlt auf dieser EU-Firmware). */
++public final class PresetPatchMHI2 {
+     private static final String PRESET = "de/audi/atip/preset/Preset";
+     private static final String PRESET_MGR = "de/eso/widgets/preset/PresetManager";
+     private static final String PRESET_MGR_NAR = "de/eso/widgets/preset/PresetManagerNAR";
+@@ -20,8 +23,6 @@
+         try (JarFile jar = new JarFile(args[0])) {
+             patchPreset(jar, args[1]);
+             patchPresetManager(jar, args[1]);
+-            patchPresetManagerNAR(jar, args[1]);
+-            patchPresetManagerNARRunnable(jar, args[1]);
+             patchPresetController(jar, args[1]);
+         }
+     }
+@@ -30,9 +31,7 @@
+         byte[] input = TransportDevicePatch.read(jar, PRESET);
+         String hash = TransportDevicePatch.sha(input);
+         TransportDevicePatch.require(
+-            hash.equals("4257547c119b8f23b02753b2ec09479fe1e42cc24523e351c3f8b5244105ed19") // US MU1316 / EU MU1329
+-            || hash.equals("ea33699b1d3abd3b5df024e3965aebadf2f5426a5099bcefb05289ba505bf015") // CN MU1003
+-            || hash.equals("378dafc45a948642190c77f5505abdfe65f0f33a0c8fd75cd4275b268d10bfb6"), // CN MU1404
++            hash.equals("378dafc45a948642190c77f5505abdfe65f0f33a0c8fd75cd4275b268d10bfb6"), // MU1438 (MHI2_ER_AUG22_K3346)
+             "Unrecognized Preset sha256=" + hash);
+ 
+         ClassNode c = new ClassNode();
+@@ -64,8 +63,7 @@
+         byte[] input = TransportDevicePatch.read(jar, PRESET_MGR);
+         String hash = TransportDevicePatch.sha(input);
+         TransportDevicePatch.require(
+-            hash.equals("a748bc6ab71b6b79b0a492d9c4ec96864538e31e1c14008d798c6832e6e06bc8") // US / EU / CN MU1003
+-            || hash.equals("0eec9800f90ea233529dfb15feb939e573fc7b1b3eb0f8134d966d28f9406b1d"), // CN MU1404
++            hash.equals("0bab8b52a320c24f6ff9ec79e8474be2609a5a31bfd87b3866a539ebdbce050f"), // MU1438 (MHI2_ER_AUG22_K3346)
+             "Unrecognized PresetManager sha256=" + hash);
+ 
+         ClassNode c = new ClassNode();
+@@ -146,117 +144,11 @@
+         writeClass(outDir, PRESET_MGR, c);
+     }
+ 
+-    /** NAR units instantiate PresetManagerNAR, which rejects executionType != 1 in
+-     *  responseDefineEvent ("Not storable") and forwards saveToPersistence to
+-     *  ITunerNARHandler (overwriting radio presets). Allow executionType == 8 and
+-     *  skip ITunerNARHandler for CarPlay presets. */
+-    private static void patchPresetManagerNAR(JarFile jar, String outDir) throws Exception {
+-        byte[] input = TransportDevicePatch.read(jar, PRESET_MGR_NAR);
+-        String hash = TransportDevicePatch.sha(input);
+-        TransportDevicePatch.require(
+-            hash.equals("43a60ba73b18b991f54763857ebe2f47cb33c88fde959f4a2a63d2739d8dae06") // US MU1316 / EU MU1329 / CN MU1003
+-            || hash.equals("346f6470cc772c530b7560aefc4f014216b29804fd8c95e3612c3589c91eaf68"), // CN MU1404
+-            "Unrecognized PresetManagerNAR sha256=" + hash);
+-
+-        ClassNode c = new ClassNode();
+-        new ClassReader(input).accept(c, 0);
+-        c.version = Opcodes.V1_4;
+-        int defEdits = 0;
+-        int saveEdits = 0;
+-        String defDesc = "(Lde/audi/atip/preset/DefinitionRequest;ILjava/io/Serializable;"
+-            + "Lde/audi/atip/hmi/model/PresetListRow;I)V";
+-        for (MethodNode m : c.methods) {
+-            if (m.name.equals("responseDefineEvent") && m.desc.equals(defDesc)) {
+-                InsnList hook = new InsnList();
+-                LabelNode cont = new LabelNode();
+-                hook.add(new VarInsnNode(Opcodes.ILOAD, 5));
+-                hook.add(new IntInsnNode(Opcodes.BIPUSH, 8));
+-                hook.add(new JumpInsnNode(Opcodes.IF_ICMPNE, cont));
+-                hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
+-                hook.add(new VarInsnNode(Opcodes.ALOAD, 1));
+-                hook.add(new VarInsnNode(Opcodes.ILOAD, 2));
+-                hook.add(new VarInsnNode(Opcodes.ALOAD, 3));
+-                hook.add(new VarInsnNode(Opcodes.ALOAD, 4));
+-                hook.add(new VarInsnNode(Opcodes.ILOAD, 5));
+-                hook.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, PRESET_MGR,
+-                    "responseDefineEvent", defDesc, false));
+-                hook.add(new InsnNode(Opcodes.RETURN));
+-                hook.add(cont);
+-                m.instructions.insertBefore(m.instructions.getFirst(), hook);
+-                defEdits++;
+-            } else if (m.name.equals("saveToPersistence") && m.desc.equals("(I)V")) {
+-                for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+-                    if (insn.getOpcode() == Opcodes.ASTORE && insn instanceof VarInsnNode
+-                            && ((VarInsnNode) insn).var == 3) {
+-                        InsnList hook = new InsnList();
+-                        LabelNode cont = new LabelNode();
+-                        hook.add(new VarInsnNode(Opcodes.ALOAD, 3));
+-                        hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HANDLER,
+-                            "isCarPlayPreset", "(Lde/audi/atip/preset/Preset;)Z", false));
+-                        hook.add(new JumpInsnNode(Opcodes.IFEQ, cont));
+-                        hook.add(new InsnNode(Opcodes.RETURN));
+-                        hook.add(cont);
+-                        m.instructions.insert(insn, hook);
+-                        saveEdits++;
+-                        break;
+-                    }
+-                }
+-            }
+-        }
+-        TransportDevicePatch.require(defEdits == 1, "Expected PresetManagerNAR.responseDefineEvent once, got " + defEdits);
+-        TransportDevicePatch.require(saveEdits == 1, "Expected PresetManagerNAR.saveToPersistence once, got " + saveEdits);
+-        writeClass(outDir, PRESET_MGR_NAR, c);
+-    }
+-
+-    /** Guard PresetManagerNAR$1.run() on the HMI event-dispatcher thread (where PresetStorage
+-     *  is serialized with saveToPersistence/clearSlot) so NAR Radio MemoryListHandler /
+-     *  SdarsDsiUpListener callbacks cannot overwrite a CarPlay preset slot. */
+-    private static void patchPresetManagerNARRunnable(JarFile jar, String outDir) throws Exception {
+-        byte[] input = TransportDevicePatch.read(jar, PRESET_MGR_NAR_RUN);
+-        String hash = TransportDevicePatch.sha(input);
+-        TransportDevicePatch.require(
+-            hash.equals("8fd42d0a151688d02e633a83aa639e5dc59243c6c954e404286fe8866aa786d7") // US MU1316 / EU MU1329 / CN MU1003
+-            || hash.equals("6af698e271f9adef8fea7f1dd65178fc61339e76c8dff0e9af731df98131aeac"), // CN MU1404
+-            "Unrecognized PresetManagerNAR$1 sha256=" + hash);
+-
+-        ClassNode c = new ClassNode();
+-        new ClassReader(input).accept(c, 0);
+-        c.version = Opcodes.V1_4;
+-        int runEdits = 0;
+-        for (MethodNode m : c.methods) {
+-            if (m.name.equals("run") && m.desc.equals("()V")) {
+-                InsnList hook = new InsnList();
+-                LabelNode cont = new LabelNode();
+-                hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
+-                hook.add(new FieldInsnNode(Opcodes.GETFIELD, PRESET_MGR_NAR_RUN,
+-                    "this$0", "Lde/eso/widgets/preset/PresetManagerNAR;"));
+-                hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
+-                hook.add(new FieldInsnNode(Opcodes.GETFIELD, PRESET_MGR_NAR_RUN,
+-                    "val$request", "Lde/audi/atip/preset/DefinitionRequest;"));
+-                hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
+-                hook.add(new FieldInsnNode(Opcodes.GETFIELD, PRESET_MGR_NAR_RUN,
+-                    "val$executionType", "I"));
+-                hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HANDLER,
+-                    "shouldBlockExternalPresetOverwrite",
+-                    "(Ljava/lang/Object;Lde/audi/atip/preset/DefinitionRequest;I)Z", false));
+-                hook.add(new JumpInsnNode(Opcodes.IFEQ, cont));
+-                hook.add(new InsnNode(Opcodes.RETURN));
+-                hook.add(cont);
+-                m.instructions.insertBefore(m.instructions.getFirst(), hook);
+-                runEdits++;
+-            }
+-        }
+-        TransportDevicePatch.require(runEdits == 1, "Expected PresetManagerNAR$1.run once, got " + runEdits);
+-        writeClass(outDir, PRESET_MGR_NAR_RUN, c);
+-    }
+-
+     private static void patchPresetController(JarFile jar, String outDir) throws Exception {
+         byte[] input = TransportDevicePatch.read(jar, PRESET_CTRL);
+         String hash = TransportDevicePatch.sha(input);
+         TransportDevicePatch.require(
+-            hash.equals("b0daa428481b14ef62c6e423a05141b712240175eacb1c8777a8c4a34c581bfb") // US / EU
+-            || hash.equals("682a2801044bdf680fd0c7c0b9feb84283096428df50edec99cff2cd689b34d1") // CN MU1003
+-            || hash.equals("23a34fed1bff0e5efaa49be9e1c035f8d3c7c5ba4b996bf341940b91088a7528"), // CN MU1404
++            hash.equals("f6c5eeacf6f9973061c0eaa395c2b6ed5ae2062c93815d260b630903dc1e3194"), // MU1438 (MHI2_ER_AUG22_K3346)
+             "Unrecognized PresetController sha256=" + hash);
+ 
+         ClassNode c = new ClassNode();
