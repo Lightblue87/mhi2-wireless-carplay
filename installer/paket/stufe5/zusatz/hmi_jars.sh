@@ -12,20 +12,22 @@ PERS=${PERS:-/mnt/persist/carplay}
 TMPD=${TMPD:-/tmp}
 LOG=$TMPD/wcp_hmi.log
 melde() { echo "[wcp-hmi] $*" >> "$LOG" 2>/dev/null; }
+MS=${MS:-/mnt/app/root/hooks/wcp_merken.sh}
+if [ -f "$MS" ]; then . "$MS"; else merk() { :; }; fi
 [ -f "$PERS/hmi_dauer" ] || exit 0
-[ -f "$Z/jars.lst" ] || { melde "Liste fehlt - Werkszustand"; exit 0; }
+[ -f "$Z/jars.lst" ] || { melde "Liste fehlt - Werkszustand"; merk Oberflaeche "Dateiliste fehlt, Zusaetze nicht geladen" >/dev/null 2>&1; exit 0; }
 V=""; [ -f "$PERS/hmi_versuche" ] && IFS= read -r V < "$PERS/hmi_versuche"
 case "$V" in [0-9]) ;; *) melde "Zaehler unlesbar - Werkszustand"; exit 0 ;; esac
 G=1; [ -f "$PERS/hmi_bewaehrt" ] && G=3
-if [ "$V" -ge "$G" ]; then melde "$V misslungene Starts - Werkszustand"; : > "$TMPD/wcp_hmi_gesperrt"; exit 0; fi
+if [ "$V" -ge "$G" ]; then melde "$V misslungene Starts - Werkszustand"; echo 1 > "$TMPD/wcp_hmi_gesperrt"; merk Oberflaeche "$V Fehlstart(s) mit Zusaetzen, normale Audi-Oberflaeche gestartet" >/dev/null 2>&1; exit 0; fi
 L=""
 while read -r n g m; do
     [ -n "$n" ] || continue
     # dritte Spalte: Teil aus dem Auswahlmenue; abgewaehlt = nicht laden
     [ -n "${m:-}" ] && [ -f "$PERS/aus_$m" ] && continue
-    f=$Z/jars/$n; [ -f "$f" ] || { melde "$n fehlt - Werkszustand"; exit 0; }
+    f=$Z/jars/$n; [ -f "$f" ] || { melde "$n fehlt - Werkszustand"; merk Oberflaeche "$n fehlt, Zusaetze nicht geladen" >/dev/null 2>&1; exit 0; }
     set -- $(ls -l "$f" 2>/dev/null)
-    [ "${5:-}" = "$g" ] || { melde "$n hat falsche Groesse - Werkszustand"; exit 0; }
+    [ "${5:-}" = "$g" ] || { melde "$n hat falsche Groesse - Werkszustand"; merk Oberflaeche "$n ist beschaedigt, Zusaetze nicht geladen" >/dev/null 2>&1; exit 0; }
     if [ -n "$L" ]; then L=$L:$f; else L=$f; fi
 done < "$Z/jars.lst"
 [ -n "$L" ] || exit 0

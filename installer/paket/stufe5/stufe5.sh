@@ -147,7 +147,7 @@ if [ "$AKTION" = rueckweg ]; then
         rm -f "$Z/jars"/* "$Z/bin"/* "$Z/menue"/* "$Z"/* 2>/dev/null
         rmdir "$Z/jars" "$Z/bin" "$Z/menue" 2>/dev/null; rmdir "$Z" 2>/dev/null
     fi
-    rm -f "$PERS/hmi_versuche" "$PERS/hmi_bewaehrt" "$PERS/tasten.conf" "$PERS/karte_aus" "$PERS/breitbild" "$PERS/aus_pfeile" "$PERS/aus_zeiger" "$PERS/aus_tasten" "$PERS/aus_cover" "$PERS/menue.esd" 2>/dev/null
+    rm -f "$PERS/hmi_versuche" "$PERS/hmi_bewaehrt" "$PERS/tasten.conf" "$PERS/karte_aus" "$PERS/breitbild" "$PERS/aus_pfeile" "$PERS/aus_zeiger" "$PERS/aus_tasten" "$PERS/aus_cover" "$PERS/menue.esd" "$PERS/protokoll.txt" 2>/dev/null
     sync
     [ -d "$Z" ] && say "Hinweis: $Z ist nicht leer und bleibt stehen (wird nicht mehr benutzt)."
     say ""; say "ZURUECKGESTELLT. Wirksam nach einem Neustart des MMI."

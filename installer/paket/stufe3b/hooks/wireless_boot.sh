@@ -31,6 +31,8 @@ DD=""
 ZSOLL=0
 
 melde() { echo "[wcp-boot] +${SECONDS:-?}s $*" >> "$BLOG"; }   # Sekunden seit Start dieses Skripts
+MS=${MS:-$H/wcp_merken.sh}
+if [ -f "$MS" ]; then . "$MS"; else merk() { :; }; fi
 lebt() { case "${1:-}" in ''|*[!0-9]*) return 1 ;; esac; kill -0 "$1" 2>/dev/null; }
 lies1() { _z=""; [ -f "$1" ] && IFS= read -r _z < "$1"; echo "$_z"; }
 mit_grenze() {   # mit_grenze <sekunden> <ausgabe> <befehl...>
@@ -97,7 +99,7 @@ netzregeln() {   # laedt die Zusatzregeln, wenn sie fehlen. 0 = vorhanden
     elif [ "$P0" = 1 ] && [ "$E0" = 1 ]; then Q=$ETC/pf.conf
     elif [ "$P0" = 1 ]; then Q=$ETC/pf.ppp0.conf
     fi
-    { [ -n "$Q" ] && [ -f "$Q" ] && [ -f "$H/pf_airplay.conf" ]; } || { melde "Netzregeln: geltende Regeldatei unklar"; return 1; }
+    { [ -n "$Q" ] && [ -f "$Q" ] && [ -f "$H/pf_airplay.conf" ]; } || { melde "Netzregeln: geltende Regeldatei unklar"; merk Netzregeln "geltende Regeldatei unklar"; return 1; }
     NA=0; : > "$T.neu"
     while IFS= read -r z; do
         case "$z" in
@@ -106,19 +108,30 @@ netzregeln() {   # laedt die Zusatzregeln, wenn sie fehlen. 0 = vorhanden
         esac
         echo "$z" >> "$T.neu"
     done < "$Q"
-    [ "$NA" = 1 ] || { melde "Netzregeln: Einfuegestelle in $Q nicht eindeutig ($NA)"; return 1; }
+    [ "$NA" = 1 ] || { melde "Netzregeln: Einfuegestelle in $Q nicht eindeutig ($NA)"; merk Netzregeln "Einfuegestelle nicht eindeutig"; return 1; }
     mit_grenze 15 "$T.pr" pfctl -nf "$T.neu"
-    [ "$RC" = 0 ] || { melde "Netzregeln: Pruefung fehlgeschlagen ($RC), nichts geladen"; return 1; }
+    [ "$RC" = 0 ] || { melde "Netzregeln: Pruefung fehlgeschlagen ($RC), nichts geladen"; merk Netzregeln "Pruefung fehlgeschlagen"; return 1; }
     mit_grenze 15 "$T.pr" pfctl -f "$T.neu"
     if [ "$RC" != 0 ]; then
         # halb geladene Regeln nie stehen lassen
         _r=$RC; grep -v '^load anchor' "$Q" > "$T.alt"; mit_grenze 15 "$T.pr" pfctl -f "$T.alt"
-        melde "Netzregeln: Laden fehlgeschlagen, Werksregeln wieder geladen (Rueckgabe $_r)"; return 1
+        melde "Netzregeln: Laden fehlgeschlagen, Werksregeln wieder geladen (Rueckgabe $_r)"; merk Netzregeln "Laden fehlgeschlagen"; return 1
     fi
     mit_grenze 10 "$T.sr" pfctl -sr; ZSOLL=0
     while IFS= read -r z; do ZSOLL=$((ZSOLL+1)); done < "$T.sr"
     melde "Netzregeln mit AirPlay-Zusatz geladen (Grundlage ${Q##*/}, vorher $ZEILEN, jetzt $ZSOLL Zeilen)"
     return 0
+}
+modulfehler() {   # neue Fehlermeldungen des CarPlay-Moduls: nur Anzahl und Bereich merken, keinen Inhalt
+    [ -f "$TMPD/carplay_hook.log" ] || return 0
+    grep '\[ERR\]' "$TMPD/carplay_hook.log" > "$T.er" 2>/dev/null
+    ME=0; MB=""
+    while IFS= read -r z; do ME=$((ME+1)); MB=${z#*"[ERR] ["}; MB=${MB%%"]"*}; done < "$T.er"
+    [ "$ME" -lt "$MODF" ] && MODF=0
+    if [ "$ME" -gt "$MODF" ]; then
+        case "$MB" in *[!A-Za-z0-9_-]*|"") MB=unbekannt ;; esac
+        merk CarPlay-Modul "$((ME-MODF)) Fehlermeldung(en), zuletzt im Bereich $MB"; MODF=$ME
+    fi
 }
 regeln() { if netzregeln; then REGELN=1; else REGELN=0; fi; }
 dienst_an() { ( cd "$H" && exec sh "$H/wireless_si_runtime.sh" ) > /dev/null 2>&1 & DD=$!; }
@@ -139,14 +152,14 @@ while [ "$I" -lt "$WARTE_MAX" ]; do
     [ "$AD" = warte ] || break
     sleep 5; I=$((I+5))
 done
-if [ "$AD" != bereit ]; then melde "Adapter nicht bereit ($AD) - es wird nichts gestartet"; exit 1; fi
+if [ "$AD" != bereit ]; then melde "Adapter nicht bereit ($AD) - es wird nichts gestartet"; merk CarPlay-Dienst "Adapter nicht bereit ($AD), Startversuch $(lies1 "$ZAEHLER")"; exit 1; fi
 P=$(lies1 "$SIPID")
 sleep "$STABIL"
 adapter
 if [ "$AD" = bereit ] && lebt "$P" && [ "$(lies1 "$SIPID")" = "$P" ]; then
     echo 0 > "$ZAEHLER" && sync && melde "Smartphone-Dienst stabil, Startzaehler auf 0"
 else
-    melde "Smartphone-Dienst nicht stabil - Startzaehler bleibt"; exit 1
+    melde "Smartphone-Dienst nicht stabil - Startzaehler bleibt"; merk CarPlay-Dienst "Smartphone-Dienst nach dem Start nicht stabil"; exit 1
 fi
 # Nach einem Neustart nur des Smartphone-Dienstes laeuft das erste Begleitskript noch.
 if [ "$ALT" != "$$" ] && lebt "$ALT"; then melde "Begleitskript $ALT laeuft schon"; exit 0; fi
@@ -154,14 +167,14 @@ echo "$$" > "$BPID"
 trap 'schluss 0' 1 2 15
 
 # --- 2. bis 4. Dauerbetrieb ---
-N=0; REGELN=0; FEHLER=0; PAUSE=0; WECKEN=6; WECKNR=0; LAUTLOS=0
+MODF=0; N=0; REGELN=0; FEHLER=0; PAUSE=0; WECKEN=6; WECKNR=0; LAUTLOS=0
 while [ -f "$FREI" ]; do
     regeln
     if [ -n "$DD" ] && ! kill -0 "$DD" 2>/dev/null; then
         wait "$DD" 2>/dev/null; R=$?; DD=""
         case "$R" in
             75|76) ;;                       # Zugangspunkt noch nicht bereit oder ausgeschaltet
-            *) FEHLER=$((FEHLER+1)); melde "Dienst beendet (Rueckgabe $R), Fehler $FEHLER"
+            *) FEHLER=$((FEHLER+1)); melde "Dienst beendet (Rueckgabe $R), Fehler $FEHLER"; merk CarPlay-Dienst "Funkdienst unerwartet beendet (Rueckgabe $R)"
                [ "$FEHLER" -ge 5 ] && { PAUSE=30; FEHLER=0; melde "Pause nach 5 Fehlern"; } ;;
         esac
     fi
@@ -176,6 +189,7 @@ while [ -f "$FREI" ]; do
             else WECKNR=$((WECKNR+1)); echo "wake $WECKNR" > "$WECK"; [ "$WECKNR" -ge 10 ] && WECKEN=12; fi
         fi
     fi
+    [ $((N%12)) = 11 ] && modulfehler
     [ $((N%30)) = 29 ] && kuerze
     N=$((N+1))
     # Beim Hochfahren laedt das MMI seine Regeln mehrfach neu und loescht dabei den Zusatz. Nach dem

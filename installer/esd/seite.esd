@@ -53,6 +53,10 @@ script
     label   "Tastenbelegung 1-8 von der Karte uebernehmen (tasten.conf)"
 
 script
+    value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_status.sh"
+    label   "STATUS anzeigen (laeuft alles, letzte Fehler)"
+
+script
     value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_protokoll.sh"
     label   "Protokoll auf die Karte schreiben (nur lesen, vor dem Neustart)"
 

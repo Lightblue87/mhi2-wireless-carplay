@@ -12,6 +12,8 @@ PERS=${PERS:-/mnt/persist/carplay}
 TMPD=${TMPD:-/tmp}
 SHM=${SHM:-/dev/shmem}
 melde() { echo "[wcp-hmi] +${SECONDS:-?}s Karte: $*" >> "$TMPD/wcp_hmi.log" 2>/dev/null; }
+MS=${MS:-/mnt/app/root/hooks/wcp_merken.sh}
+if [ -f "$MS" ]; then . "$MS"; else merk() { :; }; fi
 R=""
 ende() { trap - 2 15; [ -n "$R" ] && kill "$R" 2>/dev/null; rm -f "$SHM/altscreen_live"; exit 0; }
 trap ende 2 15
@@ -31,7 +33,7 @@ while an; do
         continue
     fi
     F=$((F+1)); melde "Zeichner beendet mit $rc ($F)"
-    W=1; [ "$F" -ge 5 ] && { W=60; F=0; }
+    W=1; [ "$F" -ge 5 ] && { W=60; F=0; merk Karte "Zeichenprogramm 5 mal mit Fehler $rc beendet, 5 Minuten Pause"; }
     while [ "$W" -gt 0 ] && an; do sleep 5; W=$((W-1)); done
 done
 ende

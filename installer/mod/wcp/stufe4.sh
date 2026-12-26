@@ -40,6 +40,13 @@ sauber() {   # sauber <datei> <hoechstens>: letzte Zeilen maskiert ins Protokoll
 }
 : > "$LOG" 2>/dev/null
 say "=== Wireless CarPlay MHI2 - Stufe 4: Zustand des Dauerbetriebs ==="
+ZM=${ZM:-/mnt/app/root/hmi-zusatz/menue}
+[ -f "$ZM/status.sh" ] || ZM=$SRC_DIR/stufe5/zusatz/menue
+if [ -f "$ZM/status.sh" ]; then
+    sh "$ZM/status.sh" > "$T.s" 2>/dev/null
+    while IFS= read -r z; do say "    $z"; done < "$T.s"; rm -f "$T.s"
+fi
+if [ -f "$PERS/fehler.log" ]; then say "--- Fehlerspeicher (uebersteht Neustarts) ---"; while IFS= read -r z; do say "    $z"; done < "$PERS/fehler.log"; fi
 if [ -f "$PERS/si_dauer" ]; then say "Dauer-Freigabe: gesetzt"; else say "Dauer-Freigabe: nicht gesetzt"; fi
 V=""; [ -f "$PERS/si_versuche" ] && IFS= read -r V < "$PERS/si_versuche"
 say "Startzaehler: ${V:-keiner} (0 = letzter Start war stabil, ab 4 laeuft das Original)"
@@ -65,10 +72,12 @@ if [ -f "$TMPD/carplay_hook.log" ]; then
     sauber "$T.w" 600
     rm -f "$T.w"
 fi
-if [ -f "$SRC_DIR/stufe5/stufe5.sh" ]; then
-    AKTION=status SRC_DIR="$SRC_DIR/stufe5" LOG="$T.5" sh "$SRC_DIR/stufe5/stufe5.sh" > /dev/null 2>&1
+if [ -f "$SRC_DIR/stufe5/stufe5.sh" ] || [ -d "${ZM%/menue}" ]; then
     say "--- Zusaetze der Oberflaeche ---"
-    while IFS= read -r z; do say "    $z"; done < "$T.5"; rm -f "$T.5"
+    if [ -f "$SRC_DIR/stufe5/stufe5.sh" ]; then
+        AKTION=status SRC_DIR="$SRC_DIR/stufe5" LOG="$T.5" sh "$SRC_DIR/stufe5/stufe5.sh" > /dev/null 2>&1
+        while IFS= read -r z; do say "    $z"; done < "$T.5"; rm -f "$T.5"
+    fi
     pidin arg > "$T.p" 2>/dev/null
     for m in maneuver_render cursor_render altscreen_render hmi_waechter.sh; do J=nein; while IFS= read -r z; do case "$z" in *"$m"*) J=ja ;; esac; done < "$T.p"; say "    laeuft $m: $J"; done; rm -f "$T.p"
     sauber "$TMPD/wcp_hmi.log" 60

@@ -73,7 +73,13 @@ schreiben() {
         text "________________________________________________________________"
         knopf alle_an.sh  "Alle Zusaetze anwaehlen"
         knopf alle_aus.sh "Alle Zusaetze abwaehlen (CarPlay selbst bleibt)"
-        knopf zeigen.sh   "Aktuellen Stand anzeigen"
+        knopf zeigen.sh   "Aktuelle Auswahl anzeigen"
+        text "________________________________________________________________"
+        text "Hilfe bei Problemen:"
+        knopf zeige_status.sh "STATUS anzeigen (laeuft alles, letzte Fehler)"
+        text "Protokoll gleich nach dem Problem erstellen, vor einem Neustart. SD-Karte einstecken."
+        knopf bericht_neu.sh    "PROTOKOLL erstellen und auf SD-Karte speichern"
+        knopf bericht_leeren.sh "Fehlerspeicher leeren"
     } > "$M.neu" 2>/dev/null && mv "$M.neu" "$M" 2>/dev/null && [ -s "$M" ]
 }
 neuerstart() {   # andere Zusammenstellung: der Startschutz faengt wieder streng an (ein Fehlstart genuegt)
@@ -85,6 +91,8 @@ schluss() {
     echo ""; echo "Auswahl jetzt:"; zeigen; echo ""
     if [ "$FEHLER" = 0 ]; then echo "GESPEICHERT. Wirksam nach einem Neustart des MMI."; else echo "!! Die Auswahl liess sich nicht vollstaendig speichern."; fi
     echo "Jetzt mit der Back-Taste zurueck."
+    MS=${MS:-/mnt/app/root/hooks/wcp_merken.sh}
+    if [ "$FEHLER" != 0 ] && [ -f "$MS" ]; then . "$MS"; merk Auswahl "Auswahl liess sich nicht speichern"; fi
     exit "$FEHLER"
 }
 [ -d "$PERS" ] || { echo "!! $PERS fehlt - Wireless CarPlay ist nicht eingebaut."; exit 1; }

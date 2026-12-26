@@ -106,6 +106,18 @@ einbauen“ erkennt den nächsten der vier Schritte selbst: nach jedem Schritt d
 „VOLLSTAENDIG“ erscheint. Bei anderer oder nicht lesbarer Firmware wird nichts geändert. „Komplett entfernen“ geht genauso rückwärts. Die Seite steht auf der
 SD-Karte; am Rechner fügt `installer/esd/einfuegen.py <esd-Ordner der Karte>` sie ein.
 
+### Status und Protokoll
+
+Unten auf der Seite `carplay_drahtlos` (und auf `carplay_drahtlos_karte`):
+
+- **STATUS anzeigen:** zeigt, ob Dienst, Hotspot, Netzregeln und die angewählten Zusätze laufen. `OK` in Ordnung, `--` Hinweis,
+  `!!` Auffälligkeit. Nach dem Hochfahren zwei Minuten warten.
+- **Fehlerspeicher:** Fehlstarts, abgestürzte Teile und Fehler beim Laden der Netzregeln werden mit Uhrzeit gemerkt und überstehen einen
+  Neustart (`/mnt/persist/carplay/fehler.log`, höchstens 150 Zeilen, nur feste Texte ohne persönliche Daten).
+- **PROTOKOLL erstellen:** direkt nach dem Problem und **vor einem Neustart**, SD-Karte oder USB-Stick eingesteckt. Die Datei liegt danach in
+  `CarPlay_Protokolle/protokoll_<Nr>.txt`. Ohne Datenträger bleibt sie auf dem MMI und wird beim nächsten Mal mitkopiert.
+  Zugangsdaten, Adressen, Namen, Straßen und Titel werden entfernt; vor dem Weitergeben trotzdem kurz durchsehen.
+
 ### Tasten 1–8 belegen
 
 Belegung in `mod/wcp/stufe5/tasten.conf` ändern, `STUFE_5_TASTEN` setzen, Skript starten. Sie gilt ab dem nächsten Tastendruck.
