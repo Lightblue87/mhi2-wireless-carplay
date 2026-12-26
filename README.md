@@ -1,13 +1,26 @@
 # Wireless CarPlay im originalen Audi MMI (MHI2, K3346)
 
-Kabelloses CarPlay im Werks-MMI eines Audi S4 B9 (Firmware MHI2_ER_AUG22_K3346, MU1438), ohne Adapter.
+Kabelloses CarPlay im originalen Audi MMI MHI2 mit Firmware **MHI2_ER_AUG22_K3346 (MU1438)**, ohne externen CarPlay-Adapter.
 Grundlage ist [luka-dev/mib2q-carplay-rgi](https://github.com/luka-dev/mib2q-carplay-rgi) (für MHI2Q);
 dieses Repo enthält die Anpassungen für das ältere MHI2.
 
-> **Privates Projekt für ein einzelnes Fahrzeug.** Eingriffe ins Steuergerät können es unbrauchbar machen.
+> **Entwicklungsprojekt für den angegebenen Firmwarestand.** Eingriffe ins Steuergerät können es unbrauchbar machen.
 > Keine Gewähr, keine Freigabe für andere Firmware-Stände.
 
-**Benutzen:** [docs/Anleitung.md](docs/Anleitung.md) · **Technik:** [docs/Funktionsweise.md](docs/Funktionsweise.md)
+## Auf die SD-Karte kopieren und benutzen
+
+**[Hier anfangen: SD-Karte vorbereiten, einbauen und benutzen](docs/SD_KARTE.md)**
+
+1. Passende Firmware prüfen; M.I.B. muss im grünen Menü bereits funktionieren.
+2. Ein vollständiges, geprüftes `CarPlay-SD-Ergaenzung.zip` verwenden. **GitHub „Download ZIP“ enthält den Quellcode und ist allein nicht installationsfähig.**
+3. Die Ordner `mod/` und `esd/` aus dem fertigen Paket auf der obersten Ebene einer beschreibbaren FAT32-M.I.B.-Karte zusammenführen. Vorher sichern; die übrigen M.I.B.-Dateien und Sicherungen behalten.
+4. Karte in **SD1**, grünes Menü → **M.I.B. → carplay_drahtlos_karte**. „WIRELESS CARPLAY einbauen – naechster Schritt“ wählen, nach jedem erfolgreichen Schritt neu starten, bis „VOLLSTAENDIG“ erscheint. Danach die Zusätze einbauen und erneut starten.
+
+Wer nur den Quellcode hat: [Paket erstellen und fehlende Dateien prüfen](docs/PAKET_ERSTELLEN.md). [Dateien und ihre Zielpfade](docs/DATEIEN_SD.md).
+
+**Bedienung:** [Anleitung](docs/Anleitung.md) · **Technik:** [Funktionsweise](docs/Funktionsweise.md)
+
+Das Paket ergänzt eine bestehende M.I.B.-Karte; es richtet M.I.B. selbst nicht ein. Für den Gerätebetrieb wird keine Entwicklungsumgebung auf dem MMI benötigt.
 
 ## Stand 26.12.2026
 
@@ -44,7 +57,7 @@ git checkout ac6817a38d68e34a8e8d38f08e84f2a08644af89
 git apply ../patches/0001-mhi2-k3346.patch
 ```
 
-Danach wie in `docs/BAUANLEITUNG_MHI2.md`. Nötig ist eine eigene QNX-6.5-Lizenz samt Toolchain.
+Die aktuellen Bauaufrufe stehen in `tools/bauen_mhi2.sh` und `java/hmi_zusatz/`; benötigt werden eine separat eingerichtete QNX-6.5-ARMv7-Toolchain und eigene passende Firmwaredateien. Der ältere Text `docs/BAUANLEITUNG_MHI2.md` ist als historischer Entwurf gekennzeichnet. Für das Zusammenstellen eines SD-Pakets: [PAKET_ERSTELLEN.md](docs/PAKET_ERSTELLEN.md).
 
 ## Was absichtlich fehlt
 
@@ -63,3 +76,7 @@ Die Prüflisten (`*.lst`) nennen Größe und SHA-256 der fehlenden Dateien.
 
 GPL-3.0 (siehe `LICENSE`), wie die Vorlage von LuKa (@LuKa_dev). Vor einer Veröffentlichung müssen die Abschnitte
 geprüft werden, die auf der Untersuchung fremder Programme beruhen.
+
+## Persönliche Daten
+
+Auf GitHub keine vollständigen SD-Karten, Originaldateien aus Gerätesicherungen, FIN, Kennzeichen, Zugangsdaten, Kopplungen, Gerätekennungen oder ungeprüften Protokolle hochladen. Das Paketwerkzeug arbeitet lokal und veröffentlicht nichts. Kompatibilitätsangaben beziehen sich auf die Firmware, nicht auf ein einzelnes Fahrzeug.
