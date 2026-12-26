@@ -7,21 +7,45 @@ screen carplay_drahtlos_karte =>M.I.B.<=
 
 keyValue
     value   String sys 0x00000000 0
-    label   "Wireless CarPlay fuer MHI2_ER_AUG22_K3346. Zuendung an, Meldungen vorher wegdruecken."
+    label   "Wireless CarPlay fuer Audi MMI MHI2 (Virtual Cockpit) - Paket vom 26.12.2026"
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Nur fuer Firmware MHI2_ER_AUG22_K3346 (MU1438). Andere Versionen: NICHT einbauen."
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Zuendung an, Meldungen vorher wegdruecken, nichts abbrechen, Karte stecken lassen."
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "________________________________________________________________"
+    poll    0
+
+script
+    value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_carplay_einbau.sh"
+    label   "WIRELESS CARPLAY einbauen - naechster Schritt (4 Schritte)"
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Nach jedem Schritt MMI neu starten und wieder waehlen, bis VOLLSTAENDIG erscheint."
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "________________________________________________________________"
     poll    0
 
 script
     value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_einbau.sh"
-    label   "Zusaetze einbauen oder aktualisieren"
+    label   "Zusaetze einbauen oder aktualisieren (Wireless CarPlay muss eingebaut sein)"
 
 keyValue
     value   String sys 0x00000000 0
-    label   "Danach gruenes Menue neu oeffnen: Seite carplay_drahtlos -> Teile auswaehlen -> MMI neu starten."
-    poll    0
-
-keyValue
-    value   String sys 0x00000000 0
-    label   " "
+    label   "Teile an- und abwaehlen: gruenes Menue neu oeffnen, Seite carplay_drahtlos."
     poll    0
 
 script
@@ -34,12 +58,16 @@ script
 
 keyValue
     value   String sys 0x00000000 0
-    label   " "
+    label   "________________________________________________________________"
     poll    0
 
 script
     value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_entfernen.sh"
-    label   "Alle Zusaetze entfernen (CarPlay selbst bleibt)"
+    label   "Nur die Zusaetze entfernen (Wireless CarPlay bleibt)"
+
+script
+    value   sys 1 0x0100 "/net/mmx/fs/sda0/esd/scripts/wcp_carplay_entfernen.sh"
+    label   "WIRELESS CARPLAY komplett entfernen - naechster Schritt"
 
 # WCP-END
 

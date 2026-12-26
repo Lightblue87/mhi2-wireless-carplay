@@ -85,6 +85,7 @@ Nach dem Einbau gibt es im grünen Menü die Seite **`carplay_drahtlos`** (ohne 
 
 | Teil | Hinweis |
 | --- | --- |
+| **WIRELESS CARPLAY (Hauptschalter)** | aus: nach dem Neustart läuft der Original-Dienst von Audi, alle Dateien und die Auswahl der Zusätze bleiben |
 | Abbiegehinweise im VC und HUD | |
 | CarPlay-Karte im VC, Zoom | braucht die Abbiegehinweise; sie werden mit an- und abgewählt |
 | Zeiger und Gesten über die Touch-Fläche | |
@@ -93,13 +94,16 @@ Nach dem Einbau gibt es im grünen Menü die Seite **`carplay_drahtlos`** (ohne 
 | Breitbild | Bildgröße für einen Nachrüstbildschirm mit 1920×720, ab Werk aus |
 
 Eintrag auswählen, Meldung „GESPEICHERT“ abwarten, zurück, am Ende das MMI neu starten. Die Haken auf der Seite stimmen erst, wenn das
-grüne Menü neu geöffnet wurde; die Meldung zeigt den Stand sofort. CarPlay selbst, der Startschutz und die längere Wartezeit
-gehören zum Grundteil und lassen sich hier nicht abwählen.
+grüne Menü neu geöffnet wurde; die Meldung zeigt den Stand sofort. Startschutz und längere Wartezeit
+gehören zum Grundteil und lassen sich hier nicht abwählen. Oben auf der Seite stehen das passende MMI (Audi MHI2), die passende Firmware
+(MHI2_ER_AUG22_K3346, MU1438) und die Firmware des eigenen Geräts mit „passt“ oder „PASST NICHT“.
 
 **Breitbild:** Das iPhone liefert ein breiteres Bild, das MMI verkleinert es auf seine 1024×480 Bildpunkte, der Bildschirm zieht es wieder
 auseinander. Es wird dadurch nicht schärfer. Mit 1280 × 480 anfangen.
 
-Einbauen, entfernen und Protokolle holen geht auch über M.I.B. → `carplay_drahtlos_karte`, ohne Markierungsdateien. Die Seite steht auf der
+Einbauen, entfernen und Protokolle holen geht auch über M.I.B. → `carplay_drahtlos_karte`, ohne Markierungsdateien. „WIRELESS CARPLAY
+einbauen“ erkennt den nächsten der vier Schritte selbst: nach jedem Schritt das MMI neu starten und den Eintrag wieder wählen, bis
+„VOLLSTAENDIG“ erscheint. Bei anderer oder nicht lesbarer Firmware wird nichts geändert. „Komplett entfernen“ geht genauso rückwärts. Die Seite steht auf der
 SD-Karte; am Rechner fügt `installer/esd/einfuegen.py <esd-Ordner der Karte>` sie ein.
 
 ### Tasten 1–8 belegen

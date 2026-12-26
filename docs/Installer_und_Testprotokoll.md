@@ -839,3 +839,4 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Jede Aenderung stellt den Startschutz auf streng (ein Fehlstart genuegt).
 - Karte: Seite `carplay_drahtlos_karte` in `esd/Launcher-*.esd` (`esd/einfuegen.py`), Skripte `esd/scripts/wcp_*.sh` rufen custom.sh mit `WCP_NUR=<Markierung>` auf.
 - Geprueft am Rechner: Seiten mit dem GEM-Leser aus der Geraetesicherung (0 Fehler), alle Kombinationen An/Aus, Start mit abgewaehlten Teilen, Schreibfehler, Rueckweg.
+- Hauptschalter WIRELESS CARPLAY auf der Geraeteseite (`um carplay`: si_dauer, setzt si_versuche auf 0) und Text zu MMI, Firmware und eigenem Geraetestand (CachedTrain.txt). M.I.B.-Seite: `WCP_NUR=CARPLAY_EINBAU|CARPLAY_ENTFERNEN`, naechster Schritt aus `mod/wcp/grund.sh` (Pruefsummen, Firmware muss K3346 sein). Geprueft mit nachgebildeten Zustaenden und Platzhaltern fuer die Stufen; die Kette selbst ist am Geraet nur einzeln, nie ueber diesen Eintrag gelaufen.

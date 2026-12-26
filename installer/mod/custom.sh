@@ -32,8 +32,19 @@ echo "Dateien: $PAYLOAD"
 # Andere gesetzte Markierungen ruhen solange und stehen danach wieder da.
 if [ -n "${WCP_NUR:-}" ]; then
     NUR=$WCP_NUR; unset WCP_NUR
+    WEITER=""
+    case "$NUR" in
+        CARPLAY_EINBAU|CARPLAY_ENTFERNEN)
+            G=einbau; [ "$NUR" = CARPLAY_ENTFERNEN ] && G=entfernen
+            SRC_DIR="$PAYLOAD" sh "$PAYLOAD/grund.sh" "$G" > /tmp/wcp_grund.txt 2>&1 || { cat /tmp/wcp_grund.txt; exit 1; }
+            NUR=""
+            while IFS= read -r z; do case "$z" in "SCHRITT "*) NUR=${z#SCHRITT } ;; ENDE) ;; *) echo "$z" ;; esac; done < /tmp/wcp_grund.txt
+            [ -n "$NUR" ] || exit 0
+            WEITER="Jetzt das MMI neu starten und denselben Eintrag noch einmal waehlen, bis VOLLSTAENDIG erscheint." ;;
+    esac
     case "$NUR" in
         STUFE_5_EINBAU|STUFE_5_RUECKWEG|STUFE_5_TASTEN|STUFE_4_STATUS) ;;
+        STUFE_1B_EINBAU|STUFE_3A_EINBAU|STUFE_3B_EINBAU|STUFE_4_EINBAU|STUFE_3A_RUECKWEG|STUFE_3B_RUECKWEG|STUFE_1B_RUECKWEG) [ -n "$WEITER" ] || { echo "!! unbekannte Aufgabe $NUR"; exit 1; } ;;
         *) echo "!! unbekannte Aufgabe $NUR"; exit 1 ;;
     esac
     K=${PAYLOAD%/mod/*}; [ "$K" = "$PAYLOAD" ] || mount -uw "$K" 2>/dev/null
@@ -46,7 +57,9 @@ if [ -n "${WCP_NUR:-}" ]; then
     else echo "!! Die Karte ist schreibgeschuetzt - nichts geaendert."; fi
     rm -f "$PAYLOAD/$NUR" 2>/dev/null
     for f in "$PAYLOAD"/STUFE_*.wartet; do [ -f "$f" ] && mv "$f" "${f%.wartet}"; done
-    sync; exit "$RC"
+    sync
+    if [ "$RC" = 0 ] && [ -n "$WEITER" ]; then echo ""; echo "$WEITER"; fi
+    exit "$RC"
 fi
 
 # Welche Stufe laeuft, bestimmt eine leere Markierungsdatei auf der Karte:

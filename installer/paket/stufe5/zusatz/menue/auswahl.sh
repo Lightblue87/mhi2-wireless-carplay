@@ -11,6 +11,18 @@ Z=${Z:-/mnt/app/root/hmi-zusatz}
 PERS=${PERS:-/mnt/persist/carplay}
 M=$PERS/menue.esd
 TEILE="pfeile karte zeiger tasten cover"
+PAKET="26.12.2026"
+PASST="MHI2_ER_AUG22_K3346 (MU1438)"
+R=${R:-}
+firmware() {
+    F=""
+    for f in "$R/net/rcc/mnt/efs-persist/SWDL/CachedTrain.txt" "$R/mnt/efs-persist/SWDL/CachedTrain.txt"; do
+        if [ -f "$f" ]; then IFS= read -r F < "$f"; break; fi
+    done
+    case "$F" in *[!A-Za-z0-9_.-]*) F="" ;; esac
+    case "$F" in MHI2_*_AUG22_K3346*) F="Dieses MMI: $F - passt" ;; "") F="Dieses MMI: Firmware nicht lesbar" ;; *) F="Dieses MMI: $F - PASST NICHT" ;; esac
+}
+wcp() { [ -f "$PERS/si_dauer" ]; }
 FEHLER=0
 datei() { case "$1" in karte) D=$PERS/karte_aus ;; *) D=$PERS/aus_$1 ;; esac; }
 an() { datei "$1"; [ ! -f "$D" ] || return 1; [ "$1" != karte ] || [ ! -f "$PERS/aus_pfeile" ]; }
@@ -32,6 +44,7 @@ haken() { if an "$1"; then H="[X]"; else H="[  ]"; fi; }
 bild() { B=aus; V=""; [ -f "$PERS/breitbild" ] && IFS= read -r V < "$PERS/breitbild"; case "$V" in 1280x480*) B=1280 ;; 1536x576*) B=1536 ;; 1920x720*) B=1920 ;; esac; }
 punkt() { if [ "$B" = "$1" ]; then H="(X)"; else H="(  )"; fi; }
 zeigen() {
+    if wcp; then echo "  [X] WIRELESS CARPLAY"; else echo "  [  ] WIRELESS CARPLAY (aus, die Zusaetze ruhen)"; fi
     for t in $TEILE; do haken $t; name $t; echo "  $H $N"; done
     bild; case "$B" in aus) echo "  [  ] Breitbild (Bildgroesse wie ab Werk)" ;; *) echo "  [X] Breitbild $B" ;; esac
 }
@@ -41,8 +54,14 @@ schreiben() {
     {
         echo "# erzeugt von auswahl.sh - nicht von Hand aendern"
         echo "screen carplay_drahtlos main"; echo ""
-        text "Wireless CarPlay: Teile an- und abwaehlen. Wirksam nach einem Neustart des MMI."
-        text "Die Haken hier stimmen, sobald das gruene Menue neu geoeffnet wurde."
+        text "Wireless CarPlay fuer Audi MMI MHI2 (Virtual Cockpit) - Paket vom $PAKET"
+        text "Nur fuer Firmware $PASST"
+        firmware; text "$F"
+        text "Aenderungen wirken nach einem Neustart des MMI. Haken stimmen nach neuem Oeffnen des Menues."
+        text "________________________________________________________________"
+        if wcp; then H="[X]"; else H="[  ]"; fi
+        knopf um_carplay.sh "$H WIRELESS CARPLAY (Hauptschalter)"
+        text "Zusaetze dazu:"
         for t in $TEILE; do haken $t; name $t; knopf "um_$t.sh" "$H $N"; done
         text "________________________________________________________________"
         text "CarPlay-Bild fuer einen breiten Nachruestbildschirm (1920x720):"
@@ -73,6 +92,21 @@ case "${1:-zeigen}" in
     zeigen) echo "Wireless CarPlay - Auswahl:"; zeigen; exit 0 ;;
     schreiben) schreiben; exit $? ;;
     um)
+        if [ "${2:-}" = carplay ]; then
+            if wcp; then
+                rm -f "$PERS/si_dauer" 2>/dev/null; wcp && FEHLER=1
+                echo "Wireless CarPlay ist AUS. Eine laufende Verbindung kann gleich enden."
+                echo "Nach dem Neustart laeuft wieder der Original-Dienst von Audi."
+            elif [ ! -f "${SIW:-/mnt/app/root/si-wireless}/smartphone_integrator" ] || [ ! -f "${HK:-/mnt/app/root/hooks}/libcarplay_hook.so" ]; then
+                echo "!! Wireless CarPlay ist nicht vollstaendig eingebaut."
+                echo "Bitte im M.I.B.-Menue unter carplay_drahtlos_karte einbauen."; exit 1
+            else
+                echo 0 2>/dev/null > "$PERS/si_versuche"; V=""; [ -f "$PERS/si_versuche" ] && IFS= read -r V < "$PERS/si_versuche"
+                if [ "$V" = 0 ]; then echo an 2>/dev/null > "$PERS/si_dauer"; fi
+                if wcp; then echo "Wireless CarPlay ist AN."; else FEHLER=1; fi
+            fi
+            schluss
+        fi
         case " $TEILE " in *" ${2:-} "*) ;; *) echo "!! unbekannter Teil"; exit 1 ;; esac
         name "$2"
         if an "$2"; then
