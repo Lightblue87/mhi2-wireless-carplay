@@ -7,6 +7,8 @@ Was am Auto bestätigt ist und was nicht, steht in Abschnitt 9.
 
 Die vollständige Anleitung zum Kopieren, zur Ordnerstruktur und zur Kartenprüfung steht in **[SD_KARTE.md](SD_KARTE.md)**. Erst danach mit Abschnitt 3 fortfahren. Der GitHub-Quellcode-Download enthält kein vollständiges SD-Installationspaket. Fehlende Programme, Jars und Originaldateien müssen vorab ergänzt und geprüft werden; dazu [PAKET_ERSTELLEN.md](PAKET_ERSTELLEN.md).
 
+Wenn deine M.I.B.-Karte die vollständige CarPlay-Ergänzung und die Seite `carplay_drahtlos_karte` bereits enthält, kannst du mit Abschnitt 3 beginnen. Auf einer M.I.B.-Grundkarte sind zunächst nur die M.I.B.-Dateien vorhanden. [Vorbereitete Karte erkennen und prüfen](SD_KARTE.md#bereits-vorbereitete-mib-karte)
+
 ## 1. Das Wichtigste vorab
 
 - Einbauen, einstellen und prüfen geht über das **grüne Menü (GEM)** des MMI. Eine Konsole ist nicht nötig.

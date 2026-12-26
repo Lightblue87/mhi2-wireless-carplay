@@ -7,13 +7,23 @@ Für **Audi MMI MHI2, Firmware MHI2_ER_AUG22_K3346, MU1438**. Andere Firmwarest�
 - Eine beschreibbare FAT32-SD-Karte mit eingerichteter **M.I.B.**-Umgebung; die Karte kommt in **SD1**. Die verwendeten Menüpfade setzen SD1 voraus.
 - CarPlay per Kabel muss vor dem Einbau am MMI funktionieren.
 - M.I.B. muss im grünen Menü des MMI bereits funktionieren. Diese CarPlay-Ergänzung ersetzt weder M.I.B. noch dessen Einrichtung.
-- Ein **vollständiges und geprüftes CarPlay-SD-Paket**, passend zu dieser Firmware und zur M.I.B.-Karte. Das Paket wird mit `tools/sd_paket.py` aus vorbereiteten Installationsdateien und den beiden Launcher-Dateien dieser Karte erstellt.
+- Die vollständige CarPlay-Ergänzung für diese Firmware. Sie kann bereits auf der M.I.B.-Karte liegen. Für eine M.I.B.-Grundkarte brauchst du ein geprüftes ZIP oder den entsprechenden entpackten Ordner aus `tools/sd_paket.py`.
 - Ein per Bluetooth mit dem MMI gekoppeltes iPhone; WLAN, Bluetooth und Siri sind an. Im MMI ist der WLAN-Hotspot eingeschaltet. Das iPhone darf nicht gleichzeitig mit einem anderen drahtlosen CarPlay-Gerät verbunden sein.
 - Eine Sicherung der vorhandenen SD-Karte und der unveränderten MMI-Dateien. Die Einbauskripte legen zusätzlich Sicherungen auf Karte und Gerät an; diese müssen für den Rückweg erhalten bleiben.
 
 **GitHub → Code → Download ZIP ist der Quellcode, kein vollständiges Installationspaket.** Darin fehlen unter anderem die gebauten Programme und die Dateien der originalen Firmware. Fehlen diese Dateien, erst [das vollständige Paket vorbereiten](PAKET_ERSTELLEN.md). Keine Prüfsummen entfernen, keine leeren Ersatzdateien einsetzen.
 
 Mit einem fertigen Paket braucht der Benutzer weder QNX, Docker, Java noch Python auf dem MMI. Python 3 wird nur für die optionale Kartenprüfung am Rechner und zum Erstellen eines Pakets gebraucht.
+
+### Bereits vorbereitete M.I.B.-Karte
+
+Eine Karte, auf die die vollständige CarPlay-Ergänzung schon kopiert wurde, kannst du direkt verwenden. Das M.I.B.-Grundarchiv liefert unter anderem `start`, `mod/custom.sh` und die Launcher. Die CarPlay-Ergänzung liefert `mod/wcp/` mit den vorbereiteten Programmen, Bibliotheken und JARs sowie die Menüseite `carplay_drahtlos_karte`.
+
+1. Prüfe, dass `mod/wcp/btstack.neu`, `mod/wcp/smartphone_integrator.wcp`, `mod/wcp/stufe3b/hooks/libcarplay_hook.so` und der Ordner `mod/wcp/stufe5/zusatz/jars/` vorhanden sind. Das sind Erkennungsmerkmale. Für die Vollständigkeit gilt die [Dateiliste](DATEIEN_SD.md).
+2. Liegt `CARPLAY-SHA256SUMS.txt` auf der Karte, führe die Kartenprüfung aus Abschnitt 3 aus. Prüfe vor dem Start außerdem, ob alte Aufgabenmarkierungen unter `mod/wcp/` liegen.
+3. Stecke die Karte in SD1 und geh direkt zu [Einbau und Menü](#4-am-mmi-einbauen). Läuft CarPlay bereits am MMI, nutze den Status oder die Anleitung zur Aktualisierung.
+
+Für diesen Weg sind weder ein ZIP noch QNX oder Docker erforderlich.
 
 ## 2. Das fertige Paket erkennen
 

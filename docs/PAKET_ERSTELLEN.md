@@ -2,6 +2,8 @@
 
 Dieser Abschnitt ist für den Ersteller eines Installationspakets. Benutzer eines fertigen Pakets beginnen bei [SD_KARTE.md](SD_KARTE.md).
 
+Liegt die vollständige CarPlay-Ergänzung bereits auf der M.I.B.-Karte, entfällt die Paketerstellung. [Vorbereitete Karte direkt verwenden](SD_KARTE.md#bereits-vorbereitete-mib-karte)
+
 ## Eingaben
 
 1. Ein zusammengehöriger Stand dieses Repositorys.

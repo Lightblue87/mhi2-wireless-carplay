@@ -11,6 +11,10 @@ dieses Repo enthält die Anpassungen für das ältere MHI2.
 
 **[Hier anfangen: SD-Karte vorbereiten, einbauen und benutzen](docs/SD_KARTE.md)**
 
+**M.I.B.-Karte mit fertiger CarPlay-Ergänzung:** Wenn die Dateien unter `mod/wcp/` vollständig sind und die Kartenseite `carplay_drahtlos_karte` vorhanden ist, kannst du die Karte direkt verwenden. Dafür brauchst du weder ein zusätzliches ZIP noch QNX. [Vorbereitete Karte prüfen](docs/SD_KARTE.md#bereits-vorbereitete-mib-karte)
+
+**M.I.B.-Grundkarte:** Das M.I.B.-Grundarchiv liefert die Menüumgebung, den Starter und die Launcher. Ergänze für dieses Projekt die CarPlay-Dateien wie folgt.
+
 1. Passende Firmware prüfen; M.I.B. muss im grünen Menü bereits funktionieren.
 2. Ein vollständiges, geprüftes `CarPlay-SD-Ergaenzung.zip` verwenden. **GitHub „Download ZIP“ enthält den Quellcode und ist allein nicht installationsfähig.**
 3. Die Ordner `mod/` und `esd/` aus dem fertigen Paket auf der obersten Ebene einer beschreibbaren FAT32-M.I.B.-Karte zusammenführen. Vorher sichern; die übrigen M.I.B.-Dateien und Sicherungen behalten.
