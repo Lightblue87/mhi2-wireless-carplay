@@ -99,7 +99,8 @@ gehören zum Grundteil und lassen sich hier nicht abwählen. Oben auf der Seite 
 (MHI2_ER_AUG22_K3346, MU1438) und die Firmware des eigenen Geräts mit „passt“ oder „PASST NICHT“.
 
 **Breitbild:** Das iPhone liefert ein breiteres Bild, das MMI verkleinert es auf seine 1024×480 Bildpunkte, der Bildschirm zieht es wieder
-auseinander. Es wird dadurch nicht schärfer. Mit 1280 × 480 anfangen.
+auseinander. Dadurch stimmen die Proportionen, eine App-Spalte mehr passt hinein, und das Bild wirkt am Auto sichtbar schärfer. Der Zeiger
+wird passend schmaler gezeichnet und erscheint rund. Mit 1280 × 480 anfangen.
 
 Einbauen, entfernen und Protokolle holen geht auch über M.I.B. → `carplay_drahtlos_karte`, ohne Markierungsdateien. „WIRELESS CARPLAY
 einbauen“ erkennt den nächsten der vier Schritte selbst: nach jedem Schritt das MMI neu starten und den Eintrag wieder wählen, bis
@@ -179,7 +180,8 @@ Die einzelnen Rückwege sind im Prüfstand am Rechner getestet, der vollständig
 | Start von selbst ohne Nachfrage | am Auto bestätigt, bisher ein Start |
 | CarPlay per Kabel nach dem Einbau, zweites iPhone, Verhalten nach Standby | nicht getestet |
 | Auswahlseite im grünen Menü, Seite im M.I.B.-Menü | am Rechner geprüft, noch nicht am Auto |
-| Breitbild für 1920×720 | gebaut, am Rechner geprüft, noch nicht am Auto |
+| Breitbild für 1920×720 | am Auto bestätigt (26.12.2026): richtige Proportionen, eine App-Spalte mehr, sichtbar schärfer |
+| Runder Zeiger bei Breitbild | gebaut, am Rechner geprüft, noch nicht am Auto |
 
 ## 9. Wenn etwas nicht geht
 

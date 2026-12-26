@@ -53,11 +53,12 @@ if [ ! -d "$Z" ]; then hin "nicht eingebaut"
 elif [ ! -f "$PERS/hmi_dauer" ]; then auf "eingebaut, aber nicht freigegeben - Zusaetze neu einbauen"
 else
     lies "$PERS/hmi_versuche"
-    if [ -f "$TMPD/wcp_hmi_gesperrt" ]; then auf "nach $V Fehlstart(s) abgeschaltet: es laeuft die normale Audi-Oberflaeche"
+    if [ -f "$TMPD/wcp_neustart" ]; then hin "gerade eingebaut oder aktualisiert - wirksam nach einem Neustart des MMI"
+    elif [ -f "$TMPD/wcp_hmi_gesperrt" ]; then auf "nach $V Fehlstart(s) abgeschaltet: es laeuft die normale Audi-Oberflaeche"
     elif [ "$V" = 0 ] && [ -f "$TMPD/wcp_hmi_bereit" ]; then ok "Oberflaeche laeuft mit den Zusaetzen"
     elif [ -f "$TMPD/wcp_hmi.log" ]; then hin "Start der Oberflaeche noch nicht bestaetigt - 2 Minuten warten"
     else hin "werden erst mit dem naechsten Neustart geladen"; fi
-    if [ -f "$TMPD/wcp_hmi_bereit" ] && [ ! -f "$TMPD/wcp_hmi_gesperrt" ]; then
+    if [ -f "$TMPD/wcp_hmi_bereit" ] && [ ! -f "$TMPD/wcp_hmi_gesperrt" ] && [ ! -f "$TMPD/wcp_neustart" ]; then
         if teil aus_pfeile; then if laeuft maneuver_render; then ok "Abbiegehinweise bereit"; else auf "Abbiegehinweise: Zeichenprogramm laeuft nicht"; fi; else hin "Abbiegehinweise abgewaehlt"; fi
         if teil karte_aus && teil aus_pfeile; then if laeuft altscreen_render; then ok "Karte im VC bereit"; else auf "Karte im VC: Zeichenprogramm laeuft nicht"; fi; else hin "Karte im VC abgewaehlt"; fi
         if teil aus_zeiger; then if laeuft cursor_render; then ok "Zeiger bereit"; else auf "Zeiger: Zeichenprogramm laeuft nicht"; fi; else hin "Zeiger abgewaehlt"; fi

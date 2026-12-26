@@ -38,6 +38,10 @@ rm -f "$TMPD/wcp_hmi.p"
 LD_LIBRARY_PATH=/eso/lib:/mnt/app/eso/hmi/lib:/lib:/usr/lib:${LD_LIBRARY_PATH:-}:/mnt/app/root/lib-target:/mnt/app/armle/lib:/mnt/app/armle/usr/lib
 export LD_LIBRARY_PATH
 unset LD_PRELOAD
+# Bildgroesse fuer den Zeiger: der Ring wird passend schmaler gezeichnet und ist auf dem Schirm rund
+CP_BREITBILD=""
+[ -f "$PERS/breitbild" ] && IFS= read -r CP_BREITBILD < "$PERS/breitbild"
+export CP_BREITBILD
 cd "$Z/bin" || exit 1
 AN() {   # AN <programm>: startet es, setzt N
     "$Z/bin/$1" < /dev/null > /dev/null 2>&1 &

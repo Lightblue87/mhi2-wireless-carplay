@@ -218,6 +218,7 @@ fi
 sync
 : > "$PERS/hmi_dauer" 2>/dev/null; sync
 [ -f "$PERS/hmi_dauer" ] || abbruch "Freigabe laesst sich nicht setzen - die Oberflaeche startet wie ab Werk"
+echo 1 2>/dev/null > "${TMPD:-${R:-}/tmp}/wcp_neustart"   # fluechtig: STATUS weist bis zum Neustart darauf hin
 say "Nachher:"
 lage
 say ""
