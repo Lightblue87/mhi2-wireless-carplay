@@ -171,15 +171,15 @@ Die einzelnen Rückwege sind im Prüfstand am Rechner getestet, der vollständig
 | Funktion | Stand |
 | --- | --- |
 | Bild, Musik, Navi-Ansagen, Siri, Quellenwechsel | am Auto bestätigt |
-| Start ohne SD-Karte | am Auto eingebaut, war unzuverlässig; Korrektur ist mit Stufe 5 eingebaut, noch nicht bestätigt |
+| Start ohne SD-Karte | am Auto bestätigt: mit der Korrektur aus Stufe 5 zuverlässig (26.12.2026) |
 | CarPlay-Karte im Virtual Cockpit (große und kleine Ansicht), Album-Cover, Tasten 1–8 | am Auto bestätigt (26.12.2026) |
 | Abbiegehinweise im MMI, Virtual Cockpit und HUD | am Auto bestätigt (26.12.2026) |
 | Zeiger über die Touch-Fläche | am Auto bestätigt (26.12.2026) |
 | Zwei-Finger-Gesten auf der Touch-Fläche | am Auto bestätigt |
-| Zoom mit dem Lenkradrädchen | am Auto bestätigt. Offen: beim Drehen erscheint noch das Audi-Navi („nicht verfügbar“) |
-| Start von selbst ohne Nachfrage | am Auto bestätigt, bisher ein Start |
+| Zoom mit dem Lenkradrädchen | am Auto bestätigt, mit der Korrektur zuverlässig (26.12.2026) |
+| Start von selbst ohne Nachfrage | am Auto bestätigt |
 | CarPlay per Kabel nach dem Einbau, zweites iPhone, Verhalten nach Standby | nicht getestet |
-| Auswahlseite im grünen Menü, Seite im M.I.B.-Menü | am Rechner geprüft, noch nicht am Auto |
+| Auswahlseite im grünen Menü, Seite im M.I.B.-Menü | am Auto benutzt (Einbau, Breitbild); Abwählen einzelner Teile und Entfernen nur am Rechner geprüft |
 | Breitbild für 1920×720 | am Auto bestätigt (26.12.2026): richtige Proportionen, eine App-Spalte mehr, sichtbar schärfer |
 | Runder Zeiger bei Breitbild | gebaut, am Rechner geprüft, noch nicht am Auto |
 
@@ -190,7 +190,7 @@ Die einzelnen Rückwege sind im Prüfstand am Rechner getestet, der vollständig
 | Schwarzer Bildschirm nach Stufe 5 | MMI noch einmal neu starten. Lief die Oberfläche mit den Zusätzen schon einmal, greift der Schutz erst nach drei misslungenen Starts in Folge |
 | CarPlay erscheint nicht | Hotspot im MMI an? iPhone mit einem anderen CarPlay-Gerät verbunden? Sonst iPhone in der Geräteverwaltung antippen |
 | Ton nur über Bluetooth | CarPlay ist nicht zustande gekommen: iPhone in der Geräteverwaltung antippen |
-| MMI fragt jedes Mal neu | mit Stufe 5 behoben (noch nicht bestätigt); vorher jedes Mal bestätigen |
+| MMI fragt jedes Mal neu | mit Stufe 5 behoben; vorher jedes Mal bestätigen |
 | iPhone öffnet eine Anmeldeseite für das WLAN | Seite schließen, das WLAN aber nicht trennen |
 | Karte im Virtual Cockpit ruckelt oder stört CarPlay | `STUFE_5_KARTE_AUS` |
 | Skript meldet „Abgebrochen“ | nichts wiederholen, Meldung fotografieren, Protokoll auf der Karte ansehen |

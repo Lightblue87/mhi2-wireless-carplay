@@ -849,3 +849,4 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Bauen: Bauanfrage, die mit `zeiger` beginnt, baut nur dieses Programm.
 - Geprueft: Lukas Zeichentest, Rundheit fuer alle Groessen und unbrauchbare Angaben, gleiche Bibliotheken und Bauart wie zuvor, Einbau/Aktualisieren/Rueckweg, Start mit und ohne Breitbild. Nicht am Geraet.
 - STATUS meldete direkt nach dem Einbau drei Zeichenprogramme als Fehler (sie werden beim Einbau beendet). Jetzt Merker `/tmp/wcp_neustart` bis zum Neustart.
+- Rueckmeldung Mirko 19:55 Uhr: Selbststart jetzt zuverlaessig, Zoom mit der Walze zuverlaessig, Breitbild funktioniert. Ohne Protokoll, nur nach Augenschein. Noch offen: runder Zeiger, gewaehlte Bildgroesse, langes Stehen, Kabel, zweites iPhone.

@@ -14,12 +14,12 @@ dieses Repo enthält die Anpassungen für das ältere MHI2.
 | Teil | Stand |
 | --- | --- |
 | Bild, Musik, Navi-Ansagen, Siri, Quellenwechsel (drahtlos) | am Auto bestätigt |
-| Selbststart ohne SD-Karte (Stufe 4) | eingebaut, startete nicht zuverlässig. Korrektur mit Stufe 5 eingebaut, noch nicht bestätigt |
+| Selbststart ohne SD-Karte (Stufe 4) | am Auto bestätigt: startet mit der Korrektur aus Stufe 5 zuverlässig |
 | CarPlay-Karte im Virtual Cockpit, Abbiegehinweise im VC und HUD, Album-Cover, Tasten 1–8 (Stufe 5) | am Auto bestätigt |
 | Zeiger über die Touch-Fläche (Stufe 5) | am Auto bestätigt, auch Zwei-Finger-Gesten |
-| Zoom mit dem Lenkradrädchen (Stufe 5) | am Auto bestätigt; Korrektur für den Sprung zum Audi-Navi noch nicht am Auto |
-| Längere Wartezeit und bleibende Zustimmung (Stufe 5) | am Auto bestätigt, bisher ein Start |
-| Teile einzeln wählbar (Seite im grünen Menü) | am Rechner geprüft, noch nicht am Auto |
+| Zoom mit dem Lenkradrädchen (Stufe 5) | am Auto bestätigt, mit der Korrektur zuverlässig |
+| Längere Wartezeit und bleibende Zustimmung (Stufe 5) | am Auto bestätigt |
+| Teile einzeln wählbar (Seite im grünen Menü) | Seite am Auto benutzt (Breitbild gewählt); Abwählen einzelner Teile nur am Rechner geprüft |
 | Breitbild für Nachrüst-Bildschirm 1920×720, abschaltbar | am Auto bestätigt: richtige Proportionen, eine App-Spalte mehr |
 
 ## Inhalt
