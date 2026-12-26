@@ -819,3 +819,12 @@ Die CarPlay-Karte im VC ist inzwischen Teil von Stufe 5 (siehe unten).
 - Rueckmeldung Mirko 17:34 Uhr: der Wechsel zur Audi-Karte passiert beim Drehen nach oben und unten. Im Protokoll (nur Ende der Fahrt) folgt auf das Drehen jedes Mal "Taste 40 gedrueckt", nach 0,8 s lang, geloest erst nach 6 bis 15 s; Drehschritte ohne Taste wechselten die Ansicht nicht. Die Korrektur deckt beides ab: Taste ohne Wirkung, Drehen geht nicht mehr an die Audi-Karte. stufe4.sh schreibt Walze und Ansichtswechsel jetzt lueckenlos mit.
 - Rueckmeldung Mirko 17:34 Uhr: Abbiegepfeile usw. funktionieren im MMI, im VC und im HUD.
 - Rueckmeldung Mirko 17:35 Uhr: Zeiger (Cursor) funktioniert.
+
+### Stufe 5 am Geraet, Lauf 2 mit wcp_karte.jar (26.12.2026, ca. 17:47 bis 18:05 Uhr)
+
+- Einbau vollstaendig, Start bestaetigt (Zaehler 0). Rueckmeldung Mirko: CarPlay startet sehr schnell von selbst, keine Nachfrage (ein Start); Zoom mit der Walze geht; Zwei-Finger-Gesten gehen.
+- Zoom laeuft ueber den BAP-Auftrag des Kombis (alle rund 0,65 s ein Schritt), nicht ueber den Ersatzweg Walze.
+- OFFEN: Mirko sieht beim Drehen weiterhin den Sprung zum Audi-Navi ("nicht verfuegbar"). Im Protokoll bleibt die Ansicht auf 81 (CarPlay-Karte), der lange Druck schaltet nicht mehr um, das Kartenbild laeuft weiter. Die bisherige Erklaerung (langer Druck) reicht also nicht. Nicht mitgeschrieben wird bisher, was das Kombi ueber BAP zur Sichtbarkeit der Karte meldet (setMapVisibility / lvdsMapVisible) und ob das MMI selbst die Ansicht wechselt.
+- Ergaenzung 18:09 Uhr: es springt das VC, ein paar Sekunden nach dem ersten Zoomen.
+- URSACHE gefunden: der Zoomauftrag (BAP MapScale SetGet) bekommt keine Antwort. `CombiBAPListener.updateMapScale()` sendet nur, wenn die Audi-Karte einen Massstab geliefert hat (`mapScale != null`); das ist bei verdeckter Karte nie der Fall. Das Kombi wiederholt denselben Auftrag fuenfmal im Abstand von 0,65 s (Protokoll: 125,694 / 126,342 / 127,006 / 127,659 / 128,334 s, noch einmal ab 150,639 s) und haelt danach die Navigation fuer nicht verfuegbar. Erklaert auch Lauf 1.
+- Neu in wcp_karte.jar: auf jeden Zoomauftrag bei CarPlay-Karte antwortet `Kombikarte.antwort()` selbst (offener SetGet wird auch bei gleichem Inhalt gesendet, `BAPFunctionPropertyFSG.statusREQ`). Nebenwirkung: kein mehrfaches Zoomen mehr durch Wiederholungen. Zusaetzlich Protokoll "Kombi meldet: Karte=...". Am Geraet noch nicht geprueft.

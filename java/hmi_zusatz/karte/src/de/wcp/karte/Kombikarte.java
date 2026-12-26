@@ -31,6 +31,9 @@ public final class Kombikarte {
     private static int summe;
     private static boolean umkehren;
 
+    private static volatile int antworten;
+    private static volatile int letzteSicht = -1;
+
     private static boolean bekannt;
     private static int a, c, d;
     private static boolean b, e;
@@ -85,6 +88,30 @@ public final class Kombikarte {
             }
         }
         echt.updateMapScale(a1, b1, c1, d1, e1);
+    }
+
+    /* Antwort auf einen Zoomauftrag des Kombis; wird auch bei gleichem Inhalt gesendet (SetGet offen) */
+    public static void antwort() {
+        try {
+            CombiBAPServiceNavi dienst = dienst();
+            if (dienst == null) {
+                Log.w(TAG, "Zoomauftrag ohne Antwort: kein Dienst");
+                return;
+            }
+            sendeMassstab(dienst);
+            antworten++;
+            if (antworten == 1 || antworten % 20 == 0) Log.i(TAG, "Zoomauftraege beantwortet: " + antworten);
+        } catch (Throwable t) {
+            Log.w(TAG, "antwort: " + t);
+        }
+    }
+
+    /* nur fuers Protokoll: was das Kombi zur Karte meldet */
+    public static void sichtbarkeit(boolean karte, boolean zusatz) {
+        int w = (karte ? 1 : 0) + (zusatz ? 2 : 0);
+        if (w == letzteSicht) return;
+        letzteSicht = w;
+        Log.i(TAG, "Kombi meldet: Karte=" + karte + " Zusatzfeld=" + zusatz);
     }
 
     /* aus RgdCombiBAPListener.setMapScale: true = verbraucht */

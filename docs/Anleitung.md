@@ -134,9 +134,9 @@ Die einzelnen Rückwege sind im Prüfstand am Rechner getestet, der vollständig
 | CarPlay-Karte im Virtual Cockpit (große und kleine Ansicht), Album-Cover, Tasten 1–8 | am Auto bestätigt (26.12.2026) |
 | Abbiegehinweise im MMI, Virtual Cockpit und HUD | am Auto bestätigt (26.12.2026) |
 | Zeiger über die Touch-Fläche | am Auto bestätigt (26.12.2026) |
-| Zwei-Finger-Gesten auf der Touch-Fläche | noch nicht bestätigt |
-| Zoom mit dem Lenkradrädchen, Maßstab | ging im ersten Einbau nicht; Korrektur am Rechner geprüft, noch nicht am Auto |
-| Start von selbst ohne Nachfrage | noch nicht bestätigt |
+| Zwei-Finger-Gesten auf der Touch-Fläche | am Auto bestätigt |
+| Zoom mit dem Lenkradrädchen | am Auto bestätigt. Offen: beim Drehen erscheint noch das Audi-Navi („nicht verfügbar“) |
+| Start von selbst ohne Nachfrage | am Auto bestätigt, bisher ein Start |
 | CarPlay per Kabel nach dem Einbau, zweites iPhone, Verhalten nach Standby | nicht getestet |
 | Auflösung 1920×720 | noch nicht gebaut, nur Konzept |
 

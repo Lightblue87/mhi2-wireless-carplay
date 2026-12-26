@@ -38,10 +38,18 @@ public final class RgdCombiBAPListener extends CombiBAPListener {
 
     public void setMapScale(int schritte) {
         if (Kombikarte.bapSchritte(schritte)) {
-            this.updateMapScale();      /* der BAP-Auftrag braucht eine Antwort */
+            /* Der BAP-Auftrag braucht immer eine Antwort. updateMapScale() der Vorlage schweigt, solange die
+             * Audi-Karte keinen Massstab liefert; das Kombi wiederholt dann fuenfmal und haelt die Navigation
+             * danach fuer nicht verfuegbar. */
+            Kombikarte.antwort();
             return;
         }
         super.setMapScale(schritte);
+    }
+
+    public void setMapVisibility(boolean karte, boolean zusatz, boolean schon) {
+        Kombikarte.sichtbarkeit(karte, zusatz);
+        super.setMapVisibility(karte, zusatz, schon);
     }
 
     public void setMapScaleSetting(int wert) {
