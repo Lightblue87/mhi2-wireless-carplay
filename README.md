@@ -14,10 +14,11 @@ dieses Repo enthält die Anpassungen für das ältere MHI2.
 | Teil | Stand |
 | --- | --- |
 | Bild, Musik, Navi-Ansagen, Siri, Quellenwechsel (drahtlos) | am Auto bestätigt |
-| Selbststart ohne SD-Karte (Stufe 4) | eingebaut, startet aber nicht zuverlässig. Korrektur gebaut, am Auto noch nicht bestätigt |
-| Abbiegehinweise im Virtual Cockpit und HUD, Zeiger über die Touch-Fläche, Tasten 1–8, Album-Cover (Stufe 5) | am Rechner geprüft, noch nicht am Auto |
-| CarPlay-Karte im Virtual Cockpit (Stufe 5) | am Rechner geprüft, noch nicht am Auto |
-| Längere Wartezeit und bleibende Zustimmung (Stufe 5) | am Rechner geprüft, noch nicht am Auto |
+| Selbststart ohne SD-Karte (Stufe 4) | eingebaut, startete nicht zuverlässig. Korrektur mit Stufe 5 eingebaut, noch nicht bestätigt |
+| CarPlay-Karte im Virtual Cockpit, Abbiegehinweise im VC und HUD, Album-Cover, Tasten 1–8 (Stufe 5) | am Auto bestätigt |
+| Zeiger über die Touch-Fläche (Stufe 5) | am Auto bestätigt; Zwei-Finger-Gesten noch offen |
+| Zoom mit dem Lenkradrädchen, Maßstab (Stufe 5) | im ersten Einbau fehlerhaft; Korrektur am Rechner geprüft, noch nicht am Auto |
+| Längere Wartezeit und bleibende Zustimmung (Stufe 5) | eingebaut, noch nicht bestätigt |
 | Auflösung 1920×720 (Nachrüst-Bildschirm) | nur Konzept |
 
 ## Inhalt

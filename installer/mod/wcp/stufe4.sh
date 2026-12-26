@@ -22,7 +22,7 @@ maske() {
         -e 's/name=[^ ]*/name=<name>/g' -e 's/host=[^ ]*/host=<host>/g' \
         -e 's/SSID[ =:].*/SSID <ausgelassen>/' -e 's/[Pp]assphrase.*/passphrase <ausgelassen>/' "$@"
 }
-privat() { sed -e 's/road=.*/road=<ausgelassen>/' -e 's/[Ss]treet=.*/street=<ausgelassen>/' -e 's/path=[^ ]*/path=<pfad>/g' -e 's/desc=.*/desc=<ausgelassen>/' -e 's/carplay_icon_[^ ]*/carplay_icon_<app>/' -e 's/[Dd]estination[^ ]*[ =:].*/destination <ausgelassen>/' -e 's/[Tt]itle[ =:].*/title <ausgelassen>/' -e 's/[Aa]rtist[ =:].*/artist <ausgelassen>/' -e 's/[Aa]lbum[ =:].*/album <ausgelassen>/' -e 's/[Nn]ame[ :=].*/name <ausgelassen>/' -e 's/peer-[0-9a-f]*/peer-<ausgelassen>/g'; }
+privat() { sed -e 's/road=.*/road=<ausgelassen>/' -e 's/turnTo=.*/turnTo=<ausgelassen>/' -e 's/text=\[.*/text=<ausgelassen>/' -e 's/[Ss]treet=.*/street=<ausgelassen>/' -e 's/path=[^ ]*/path=<pfad>/g' -e 's/desc=.*/desc=<ausgelassen>/' -e 's/carplay_icon_[^ ]*/carplay_icon_<app>/' -e 's/[Dd]estination[^ ]*[ =:].*/destination <ausgelassen>/' -e 's/[Tt]itle[ =:].*/title <ausgelassen>/' -e 's/[Aa]rtist[ =:].*/artist <ausgelassen>/' -e 's/[Aa]lbum[ =:].*/album <ausgelassen>/' -e 's/[Nn]ame[ :=].*/name <ausgelassen>/' -e 's/peer-[0-9a-f]*/peer-<ausgelassen>/g'; }
 if [ -r "$PENV" ]; then
     _s=$( . "$PENV" >/dev/null 2>&1; echo "${CP_SSID:-}" ); [ -n "$_s" ] && GEHEIM1=$_s
     _s=$( . "$PENV" >/dev/null 2>&1; echo "${CP_PASSPHRASE:-}" ); [ -n "$_s" ] && GEHEIM2=$_s
@@ -58,6 +58,13 @@ else say "--- Begleitskript: kein Protokoll"; fi
 sauber "$TMPD/carplay_si_startup.log" 120
 sauber "$TMPD/carplay_wireless.log" 400
 sauber "$TMPD/carplay_hook.log" 900
+# Lueckenlos ueber die ganze Fahrt: Lenkradwalze, Kartenansicht, Zoom
+if [ -f "$TMPD/carplay_hook.log" ]; then
+    say "--- Walze und Kartenansicht (ganzes Protokoll)"
+    grep -e 'encoder: keyboard 4' -e 'key: keyboard 4' -e 'phone map' -e 'cluster context' -e 'Kombikarte' -e 'suggestUI' "$TMPD/carplay_hook.log" > "$T.w" 2>/dev/null
+    sauber "$T.w" 600
+    rm -f "$T.w"
+fi
 if [ -f "$SRC_DIR/stufe5/stufe5.sh" ]; then
     AKTION=status SRC_DIR="$SRC_DIR/stufe5" LOG="$T.5" sh "$SRC_DIR/stufe5/stufe5.sh" > /dev/null 2>&1
     say "--- Zusaetze der Oberflaeche ---"

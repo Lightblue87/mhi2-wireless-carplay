@@ -806,3 +806,16 @@ Die CarPlay-Karte im VC ist inzwischen Teil von Stufe 5 (siehe unten).
 - Neu in Stufe 5: `wcp_frist.jar` (`arbeit/java/hmi_zusatz/frist.py`), drei Klassen mit geaenderten Zahlen: beide Wartezeiten 45 s, Status 6 loescht die Zustimmung nicht mehr. Gilt auch fuer Kabel und Android Auto (dort nur laengeres Warten im Fehlerfall). Verweise und Klassenvergleich geprueft, Einbau/Rueckweg/Startschutz im Pruefstand mit sechs Jars ok.
 - STUFE_4_EINBAU ist nicht mehr noetig: STUFE_5_EINBAU tauscht dieselben Dateien, der Starter ist schon die neue Fassung. STUFE_5_EINBAU liegt als `.wartet` auf der Karte, bis Mirko der Ergaenzung zustimmt.
 - 26.12.2026, 16:43 Uhr: Mirko hat der Ergaenzung zugestimmt ("ja alles auf die karte"). STUFE_5_EINBAU gesetzt, STUFE_4_EINBAU auf .nicht_noetig umbenannt, STUFE_4_STATUS bleibt fuer den zweiten Lauf.
+
+### Stufe 5 am Geraet, Lauf 1 (26.12.2026, ca. 16:50 bis 17:20 Uhr)
+
+- Einbau vollstaendig, Oberflaeche nach 25 s da, Startschutz bestaetigt. Belegt durch Fotos und Protokoll: CarPlay-Karte im VC in grosser und kleiner (Sport-)Ansicht, 8700 Bilder ohne Verlust; Album-Cover; Quelle "Wiedergabe von Apple CarPlay"; Netzregeln standen 11 s nach dem Zuruecksetzen wieder. Tasten 1-8 starten die Apps (Protokoll), Zeiger wurde gezeichnet (Protokoll), Abbiegehinweise liefen auf der Fahrt. Ton ohne Schreibfehler am Ende. Rueckmeldung zu Zeiger, Wischen und HUD steht aus.
+- Fehler: Zoom ohne Wirkung, Massstab "0m", Sprung zur Audi-Karte.
+- Ursache Zoom: rgd_hook.jar zaehlt den Zoom der Audi-Karte (onMagnificationChanged); die aendert ihn hier nicht. Die Walze selbst kommt an (Tastatur 4, Geber 40, Schritte +1/-1).
+- Ursache Sprung: jedes Mal langer Druck auf die Walze (Taste 40, Zustand 3 nach 0,8 s) = eingebaute Umschaltung.
+- Neu: `wcp_karte.jar` (`arbeit/java/hmi_zusatz/karte/`), steht im Klassenpfad vor rgd_hook.jar. Zoom direkt aus dem BAP-Auftrag MapScale, ersatzweise aus der Walze; Massstab wird bei CarPlay-Karte ausgeblendet (wie bei Luka); langer Druck ohne Wirkung (`/mnt/app/altscreen_toggle_key` = "-1 -1"). Drehrichtung umkehrbar: `zoom_umkehren=1` in tasten.conf.
+- Geprueft am Rechner: 13 Faelle Kombikarte, Verweise 0 offen, Einbau/Aktualisieren/Rueckweg/Startschutz. Nicht am Geraet: Drehrichtung, ob das Kombi den BAP-Auftrag schickt, ob das iPhone den Zoom ausfuehrt.
+- Protokollfilter: turnTo= (Strassennamen) wird jetzt ausgeblendet; vorhandene Kopien bereinigt.
+- Rueckmeldung Mirko 17:34 Uhr: der Wechsel zur Audi-Karte passiert beim Drehen nach oben und unten. Im Protokoll (nur Ende der Fahrt) folgt auf das Drehen jedes Mal "Taste 40 gedrueckt", nach 0,8 s lang, geloest erst nach 6 bis 15 s; Drehschritte ohne Taste wechselten die Ansicht nicht. Die Korrektur deckt beides ab: Taste ohne Wirkung, Drehen geht nicht mehr an die Audi-Karte. stufe4.sh schreibt Walze und Ansichtswechsel jetzt lueckenlos mit.
+- Rueckmeldung Mirko 17:34 Uhr: Abbiegepfeile usw. funktionieren im MMI, im VC und im HUD.
+- Rueckmeldung Mirko 17:35 Uhr: Zeiger (Cursor) funktioniert.

@@ -27,7 +27,7 @@ MODUL=$APP/root/hooks/libcarplay_hook.so
 LISTE=$SRC_DIR/stufe5.lst
 KS=$SRC_DIR/sicherung_geraet_stufe5
 SUM=${SUM:-}
-SCHALTER="rgd_phone_off altscreen_inject rgd_cancel_native rgd_keep_bap_symbol .mhi2_trace"
+SCHALTER="altscreen_toggle_key rgd_phone_off altscreen_inject rgd_cancel_native rgd_keep_bap_symbol .mhi2_trace"
 say() { echo "$@"; echo "$@" >> "$LOG" 2>/dev/null; }
 soll() { SOLL_G=""; SOLL_H=""; while read -r n g h; do if [ "$n" = "$1" ]; then SOLL_G=$g; SOLL_H=$h; fi; done < "$LISTE"; [ -n "$SOLL_H" ]; }
 sha() { [ -f "$1" ] || { echo ""; return; }; set -- $("$SUM" "$1" 2>/dev/null); echo "${1:-}"; }
@@ -159,6 +159,13 @@ done < "$LISTE"
 for b in rgd_blank.png flag_atlas.rgba; do legen "$SRC_DIR/zusatz/bin/$b" "$LIB/$b" "zusatz/bin/$b" 644 || abbruch "Kopieren fehlgeschlagen: $b"; done
 say "Zusatzdateien angelegt (geprueft)"
 for s in $SCHALTER; do [ -f "$APP/$s" ] || { : > "$APP/$s" && : > "$Z/eigen_$s"; }; [ -f "$APP/$s" ] || abbruch "Schalter $s laesst sich nicht anlegen"; done
+# Langer Druck auf die linke Lenkradwalze soll nicht mehr auf die Audi-Karte umschalten: eine Taste
+# eintragen, die es nicht gibt (nur in der eigenen Datei). Eine fruehere Umschaltung aufheben.
+if [ -f "$Z/eigen_altscreen_toggle_key" ]; then
+    echo "-1 -1" > "$APP/altscreen_toggle_key"
+    V=""; IFS= read -r V < "$APP/altscreen_toggle_key"; [ "$V" = "-1 -1" ] || abbruch "Schalter altscreen_toggle_key laesst sich nicht schreiben"
+fi
+rm -f "$APP/altscreen_cluster_off"
 tasten || abbruch "Tastenbelegung laesst sich nicht schreiben"
 rm -f "$PERS/hmi_bewaehrt" 2>/dev/null; echo 0 > "$PERS/hmi_versuche" 2>/dev/null
 V=""; [ -f "$PERS/hmi_versuche" ] && IFS= read -r V < "$PERS/hmi_versuche"

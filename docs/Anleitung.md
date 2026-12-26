@@ -71,8 +71,8 @@ Mit Stufe 5 kommen dazu:
 | Funktion | Bedienung |
 | --- | --- |
 | Karte im Virtual Cockpit | Navi-Ansicht wählen. Apple Karten oder Google Maps, je nachdem, was auf dem iPhone aktiv ist |
-| Karte zoomen | linkes Lenkradrädchen drehen |
-| Zwischen CarPlay- und Audi-Karte wechseln | linkes Lenkradrädchen lang drücken |
+| Karte zoomen | linkes Lenkradrädchen drehen. Falsche Richtung: `zoom_umkehren=1` in `tasten.conf` (siehe unten) |
+| Zurück zur Audi-Karte | `STUFE_5_KARTE_AUS`; am Lenkrad geht das absichtlich nicht mehr |
 | Abbiegehinweise | Zielführung auf dem iPhone starten; Pfeil und Entfernung im Virtual Cockpit und im HUD. Mit Apple Karten und Google Maps |
 | Zeiger | mit dem Finger über die Touch-Fläche des Drehreglers; geklickt wird mit **Druck auf den Drehregler**, nicht durch Antippen |
 | Zoomen und Schieben in CarPlay | zwei Finger auf der Touch-Fläche |
@@ -130,8 +130,13 @@ Die einzelnen Rückwege sind im Prüfstand am Rechner getestet, der vollständig
 | Funktion | Stand |
 | --- | --- |
 | Bild, Musik, Navi-Ansagen, Siri, Quellenwechsel | am Auto bestätigt |
-| Start ohne SD-Karte | am Auto eingebaut, aber unzuverlässig; Korrektur ist gebaut und noch nicht bestätigt |
-| alles aus Stufe 5 | nur am Rechner geprüft |
+| Start ohne SD-Karte | am Auto eingebaut, war unzuverlässig; Korrektur ist mit Stufe 5 eingebaut, noch nicht bestätigt |
+| CarPlay-Karte im Virtual Cockpit (große und kleine Ansicht), Album-Cover, Tasten 1–8 | am Auto bestätigt (26.12.2026) |
+| Abbiegehinweise im MMI, Virtual Cockpit und HUD | am Auto bestätigt (26.12.2026) |
+| Zeiger über die Touch-Fläche | am Auto bestätigt (26.12.2026) |
+| Zwei-Finger-Gesten auf der Touch-Fläche | noch nicht bestätigt |
+| Zoom mit dem Lenkradrädchen, Maßstab | ging im ersten Einbau nicht; Korrektur am Rechner geprüft, noch nicht am Auto |
+| Start von selbst ohne Nachfrage | noch nicht bestätigt |
 | CarPlay per Kabel nach dem Einbau, zweites iPhone, Verhalten nach Standby | nicht getestet |
 | Auflösung 1920×720 | noch nicht gebaut, nur Konzept |
 

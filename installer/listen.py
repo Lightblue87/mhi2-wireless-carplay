@@ -11,7 +11,7 @@ def schreib(f,L):
     open(f,'w').write(''.join('%s %d %s\n'%t for t in L))
 b=I+'stufe3b/'; schreib(b+'stufe3b.lst',[z(b+n,n) for n in ['hooks/'+x for x in sorted(os.listdir(b+'hooks'))]+['smartphone_integrator.original.json','smartphone_integrator.stufe3b.json','wcp_sum']])
 c=I+'stufe5/'
-J=['rgd_hook.jar','touch_cursor.jar','carplay_hooks.jar','wcp_tasten.jar','coverart_hook.jar','wcp_frist.jar']
+J=['wcp_karte.jar','rgd_hook.jar','touch_cursor.jar','carplay_hooks.jar','wcp_tasten.jar','coverart_hook.jar','wcp_frist.jar']
 assert sorted(J)==sorted(os.listdir(c+'zusatz/jars'))
 open(c+'zusatz/jars.lst','w').write(''.join('%s %d\n'%(j,os.path.getsize(c+'zusatz/jars/'+j)) for j in J))
 N=['lsd.sh.stock','lsd.sh.wcp']+['zusatz/'+x for x in ['jars.lst','hmi_jars.sh','hmi_waechter.sh','karte.sh']]+['zusatz/jars/'+j for j in J]+['zusatz/bin/'+x for x in sorted(os.listdir(c+'zusatz/bin'))]
