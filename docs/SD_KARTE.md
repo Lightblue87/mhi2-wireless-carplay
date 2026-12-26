@@ -30,6 +30,8 @@ Das ZIP enthält direkt `mod/`, `esd/`, `CARPLAY-START-HIER.md` und `CARPLAY-SHA
 
 Die beiden `Launcher-*.esd` werden aus der eigenen M.I.B.-Karte abgeleitet. Ein für eine andere M.I.B.-Fassung gepacktes ZIP nicht ungeprüft zum Ersetzen dieser Dateien verwenden.
 
+Wenn das vollständige ZIP für eine andere M.I.B.-Karte vorbereitet wurde, kannst du die Menüdateien mit Python 3 für deine Karte neu erstellen. [Fertiges ZIP anpassen](PAKET_ERSTELLEN.md#fertiges-zip-ohne-qnx-an-eine-andere-karte-anpassen)
+
 ## 3. Auf die Karte kopieren
 
 1. Die bisherige SD-Karte vollständig an einen sicheren Ort kopieren. Die Karte **nicht formatieren** und die vorhandene M.I.B.-Installation nicht löschen.

@@ -16,6 +16,8 @@ dieses Repo enthält die Anpassungen für das ältere MHI2.
 3. Die Ordner `mod/` und `esd/` aus dem fertigen Paket auf der obersten Ebene einer beschreibbaren FAT32-M.I.B.-Karte zusammenführen. Vorher sichern; die übrigen M.I.B.-Dateien und Sicherungen behalten.
 4. Karte in **SD1**, grünes Menü → **M.I.B. → carplay_drahtlos_karte**. „WIRELESS CARPLAY einbauen – naechster Schritt“ wählen, nach jedem erfolgreichen Schritt neu starten, bis „VOLLSTAENDIG“ erscheint. Danach die Zusätze einbauen und erneut starten.
 
+Wer bereits ein vollständiges ZIP aus einer vertrauenswürdigen Quelle hat, kann es mit `sd_paket.py anpassen` ohne QNX für die eigene M.I.B.-Karte vorbereiten. [Fertiges Paket anpassen](docs/PAKET_ERSTELLEN.md#fertiges-zip-ohne-qnx-an-eine-andere-karte-anpassen)
+
 Wer nur den Quellcode hat: [Paket erstellen und fehlende Dateien prüfen](docs/PAKET_ERSTELLEN.md). [Dateien und ihre Zielpfade](docs/DATEIEN_SD.md).
 
 **Bedienung:** [Anleitung](docs/Anleitung.md) · **Technik:** [Funktionsweise](docs/Funktionsweise.md)

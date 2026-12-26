@@ -157,6 +157,33 @@ def karte_lesen(karte, installer):
             for name in LAUNCHERS}
 
 
+def fertiges_paket(archiv, erwartet):
+    """Liest das bereits gebaute Paket, ohne ZIP-Dateien zu extrahieren."""
+    if not re.fullmatch('[a-f0-9]{64}', erwartet) or sha(daten(archiv)) != erwartet:
+        raise PaketFehler('SHA-256 des ZIPs stimmt nicht mit der angegebenen Prüfsumme überein')
+    with zipfile.ZipFile(archiv) as z:
+        namen = z.namelist()
+        if len(namen) != len(set(namen)):
+            raise PaketFehler('Doppelte Dateinamen im ZIP')
+        # Die vorhandenen Zielpfade ergeben sich aus dem Quellcode-Stand.
+        pfade = {'mod/custom.sh', 'mod/command.sh'}
+        pfade.update('mod/wcp/'+name for name in (*SCRIPTS, 'stock.lst', 'stufe1a.lst',
+                     'stufe3.lst', 'wcp_sum', 'btstack.neu', 'btstack.stock', 'si_startup',
+                     'libsi_adapter.so', 'smartphone_integrator.stock', 'smartphone_integrator.wcp'))
+        for stufe in ('stufe3b', 'stufe5'):
+            pfade.update(f'mod/wcp/{stufe}/{stufe}.{ext}' for ext in ('sh', 'lst'))
+            for name in liste(REPO/f'installer/paket/{stufe}/{stufe}.lst'):
+                if name != 'modul':
+                    pfade.add(f'mod/wcp/{stufe}/{name}')
+        pfade.update(f'mod/wcp/stufe5/{name}' for name in ('wcp_sum', 'tasten.conf', 'breitbild.conf'))
+        pfade.update('esd/scripts/'+p.name for p in (REPO/'installer/esd/scripts').glob('wcp_*.sh'))
+        fehlend = sorted(pfade.difference(namen))
+        if fehlend:
+            raise PaketFehler('Pflichtdateien fehlen im ZIP: '+', '.join(fehlend))
+        # Menüs, Hilfe und Prüfliste werden für das neue Paket frisch erzeugt.
+        return {name: z.read(name) for name in sorted(pfade)}
+
+
 def schreiben(files, ziel, anleitung):
     if ziel.exists() or ziel.is_symlink():
         raise PaketFehler('Ziel existiert bereits; es wird nichts ueberschrieben')
@@ -228,10 +255,12 @@ def kartenpruefung(karte):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('aktion', choices=('pruefen', 'bauen', 'kartenpruefung'))
+    parser.add_argument('aktion', choices=('pruefen', 'bauen', 'kartenpruefung', 'anpassen'))
     parser.add_argument('--installer', type=Path, default=REPO/'installer', help='Vollstaendiger vorbereiteter Installer')
     parser.add_argument('--karte', type=Path, help='Vorhandene M.I.B.-Karte (nur lesen)')
     parser.add_argument('--ziel', type=Path, help='Neuer Ausgabeordner, muss noch fehlen')
+    parser.add_argument('--paket', type=Path, help='Vorhandenes vollständiges SD-Paket als ZIP')
+    parser.add_argument('--sha256', help='SHA-256 des ZIPs aus einer vertrauenswürdigen Quelle')
     args = parser.parse_args(argv)
     try:
         if args.aktion == 'kartenpruefung':
@@ -240,7 +269,13 @@ def main(argv=None):
             kartenpruefung(args.karte)
             return 0
         installer = args.installer.resolve()
-        files = zusammenstellen(installer)
+        if args.aktion == 'anpassen':
+            if not all((args.paket, args.sha256, args.karte, args.ziel)):
+                parser.error('anpassen benötigt --paket, --sha256, --karte und --ziel')
+            files = fertiges_paket(args.paket, args.sha256)
+            installer = REPO/'installer'
+        else:
+            files = zusammenstellen(installer)
         if args.karte:
             files.update(karte_lesen(args.karte, installer))
         if args.aktion == 'pruefen':
@@ -250,7 +285,7 @@ def main(argv=None):
             return 0
         if not args.karte or not args.ziel:
             parser.error('bauen benoetigt --karte und --ziel')
-        ziel = args.ziel.absolute()
+        ziel = args.ziel.resolve()
         for source in (installer, args.karte.resolve()):
             if ziel == source or source in ziel.parents or ziel in source.parents:
                 raise PaketFehler('Ausgabe muss ausserhalb von Quellen und Karte liegen')
@@ -258,7 +293,7 @@ def main(argv=None):
         print('FERTIG: CarPlay-SD-Ergaenzung.zip und Ordner SD-Karte erstellt.')
         print('Privates Paket: enthaelt eigene Fahrzeugdateien; nicht auf GitHub hochladen.')
         return 0
-    except (PaketFehler, OSError, KeyError) as e:
+    except (PaketFehler, OSError, KeyError, zipfile.BadZipFile) as e:
         print('ABBRUCH: '+str(e), file=sys.stderr)
         return 1
 

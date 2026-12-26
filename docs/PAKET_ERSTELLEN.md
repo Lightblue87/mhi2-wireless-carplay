@@ -49,6 +49,20 @@ Nach dem Kopieren denselben Befehl mit dem echten Kartenpfad ausführen. Die Pr�
 
 Die erzeugte SD-Ergänzung enthält lokale Originaldateien und ist für die eigene Karte gedacht. Sie wird **nicht automatisch veröffentlicht**. Für GitHub nur eigene geeignete Quelltexte, die Anleitung und dieses Prüfwerkzeug verwenden; keine vollständige Karte oder personenbezogene Daten hochladen.
 
+## Fertiges ZIP ohne QNX an eine andere Karte anpassen
+
+Du brauchst ein vollständiges `CarPlay-SD-Ergaenzung.zip` aus einer vertrauenswürdigen Quelle, dessen separat erhaltene SHA-256-Prüfsumme, eine eingerichtete M.I.B.-SD-Karte und Python 3 am Rechner. Der Repository-Stand muss zum Paket passen. Die GitHub-Quellen allein stellen das ZIP nicht bereit.
+
+```sh
+python3 tools/sd_paket.py anpassen \
+  --paket "/Pfad/CarPlay-SD-Ergaenzung.zip" \
+  --sha256 "<64-stellige Prüfsumme des ZIPs>" \
+  --karte "/Pfad/zur/MIB-Karte" \
+  --ziel "/Pfad/zur/Ausgabe/CarPlay-SD-Paket"
+```
+
+Der Befehl überprüft das ZIP und übernimmt die vorhandenen Installationsdateien. Er erzeugt die beiden Launcher für die angegebene Karte sowie Offline-Hilfe und neue Prüfsummen. Der Zielordner muss neu sein. Danach den Inhalt von `SD-Karte/` wie in der [Kopieranleitung](SD_KARTE.md) zusammenführen. QNX und Docker werden bei diesem Ablauf nicht gebraucht.
+
 ## Quellcode bauen
 
 Die MHI2-Anpassungen liegen in `patches/0001-mhi2-k3346.patch` gegen den in der README genannten Upstream-Commit. Die aktuellen projektspezifischen Bauaufrufe liegen in `tools/bauen_mhi2.sh` und `java/hmi_zusatz/`. Dafür sind die separat eingerichtete QNX-ARMv7-Toolchain und eigene passende Firmwaredateien erforderlich. Der historische Entwurf in `BAUANLEITUNG_MHI2.md` dokumentiert frühere Analysestände und ist keine aktuelle Endbenutzeranleitung.
