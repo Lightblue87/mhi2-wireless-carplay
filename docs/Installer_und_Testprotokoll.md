@@ -1,5 +1,7 @@
 # Installer für Wireless CarPlay auf MHI2 (K3346) – Stufenplan
 
+> Dieses Dokument ist das chronologische Testprotokoll. Die folgenden Stufen beschreiben jeweils den damaligen Stand. Für die aktuelle Kartenstruktur, den Einbau und den Rückweg gilt die [SD-Karten-Anleitung](SD_KARTE.md). Die Voraussetzungen für ein neues Paket stehen unter [Paket erstellen](PAKET_ERSTELLEN.md).
+
 Stand 25.12.2026. Dieser Ordner enthält bisher **nur Stufe 0**.
 
 ## Stufe 0: Zustandsprüfung (nur lesen)
@@ -850,3 +852,4 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Geprueft: Lukas Zeichentest, Rundheit fuer alle Groessen und unbrauchbare Angaben, gleiche Bibliotheken und Bauart wie zuvor, Einbau/Aktualisieren/Rueckweg, Start mit und ohne Breitbild. Nicht am Geraet.
 - STATUS meldete direkt nach dem Einbau drei Zeichenprogramme als Fehler (sie werden beim Einbau beendet). Jetzt Merker `/tmp/wcp_neustart` bis zum Neustart.
 - Rueckmeldung Mirko 19:55 Uhr: Selbststart jetzt zuverlaessig, Zoom mit der Walze zuverlaessig, Breitbild funktioniert. Ohne Protokoll, nur nach Augenschein. Noch offen: runder Zeiger, die Groessen 1536 und 1920, langes Stehen, Kabel, zweites iPhone.
+- Rueckmeldung Mirko 27.12.2026: Drehrichtung beim Kartenzoom war falsch herum. `zoom_umkehren=1` ist jetzt Vorgabe in tasten.conf (gilt nach Neustart, wirkt auf BAP-Auftrag und Walze).

@@ -72,7 +72,7 @@ Mit den Zusätzen kommen dazu:
 | Funktion | Bedienung |
 | --- | --- |
 | Karte im Virtual Cockpit | Navi-Ansicht wählen. Apple Karten oder Google Maps, je nachdem, was auf dem iPhone aktiv ist |
-| Karte zoomen | linkes Lenkradrädchen drehen. Falsche Richtung: `zoom_umkehren=1` in `tasten.conf` (Abschnitt 6) |
+| Karte zoomen | linkes Lenkradrädchen drehen. Falsche Richtung: in `tasten.conf` den Wert `zoom_umkehren` zwischen 1 und 0 wechseln (Abschnitt 6), danach MMI neu starten |
 | Zurück zur Audi-Karte | „CarPlay-Karte im VC“ im Menü abwählen; am Lenkrad geht das absichtlich nicht mehr |
 | Abbiegehinweise | Zielführung auf dem iPhone starten; Pfeil und Entfernung im Virtual Cockpit und im HUD. Mit Apple Karten und Google Maps |
 | Zeiger | mit dem Finger über die Touch-Fläche des Drehreglers; geklickt wird mit **Druck auf den Drehregler**, nicht durch Antippen |
@@ -126,6 +126,7 @@ Die Belegung gilt ab dem nächsten Tastendruck.
 7=com.google.Maps
 8=com.apple.podcasts
 ueberall=0
+zoom_umkehren=1
 ```
 
 Eine Taste ohne Eintrag behält ihre Audi-Funktion. Mit `ueberall=1` wechseln belegte Tasten auch aus der Audi-Oberfläche zu CarPlay.
