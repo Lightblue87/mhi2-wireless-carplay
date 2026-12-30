@@ -7,7 +7,7 @@ screen carplay_drahtlos_karte =>M.I.B.<=
 
 keyValue
     value   String sys 0x00000000 0
-    label   "Wireless CarPlay fuer Audi MMI MHI2 (Virtual Cockpit) - Paket vom 30.12.2026"
+    label   "Wireless CarPlay fuer Audi MMI MHI2 (Virtual Cockpit) - Paket vom 30.12.2026 (2)"
     poll    0
 
 keyValue

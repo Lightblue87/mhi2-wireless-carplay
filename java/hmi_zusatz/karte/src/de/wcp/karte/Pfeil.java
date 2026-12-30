@@ -17,4 +17,18 @@ public final class Pfeil {
         int n = l[0];
         return n >= 0 && n < s.mType.length && ManeuverMapper.isValidType(s.mType[n]) ? n : -1;
     }
+
+    /* Ab wann der Abbiegepfeil statt "geradeaus" erscheint (Meter); auf der Autobahn das Doppelte */
+    static final int AB = 1000;
+
+    /* Pfeil zeigen? typ/entfernung der naechsten Stelle, vorher = bisheriger Zustand fuer dieselbe Stelle */
+    public static boolean nah(RouteGuidance.State s, int stelle, int entfernung, int typ, boolean vorher) {
+        if (typ == 10 || typ == 12 || typ == 27 || typ == 24 || typ == 25) return true;     /* Ziel */
+        int ab = ManeuverMapper.isHighwayManeuver(typ) ? 2 * AB : AB;
+        if (entfernung > 0) return entfernung <= (vorher ? ab + 100 : ab);                  /* 100 m Spiel gegen Flackern */
+        if (vorher) return true;
+        /* Entfernung noch nicht da: kurzer Abschnitt bis zur Stelle genuegt */
+        int l = s != null && s.mDistance != null && stelle >= 0 && stelle < s.mDistance.length ? s.mDistance[stelle] : -1;
+        return l > 0 && l <= ab;
+    }
 }

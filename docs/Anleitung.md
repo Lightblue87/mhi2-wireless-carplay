@@ -74,7 +74,7 @@ Mit den Zusätzen kommen dazu:
 | Karte im Virtual Cockpit | Navi-Ansicht wählen. Apple Karten oder Google Maps, je nachdem, was auf dem iPhone aktiv ist |
 | Karte zoomen | linkes Lenkradrädchen drehen. Falsche Richtung: in `tasten.conf` den Wert `zoom_umkehren` zwischen 1 und 0 wechseln (Abschnitt 6), danach MMI neu starten |
 | Zurück zur Audi-Karte | „CarPlay-Karte im VC“ im Menü abwählen; am Lenkrad geht das absichtlich nicht mehr |
-| Abbiegehinweise | Zielführung auf dem iPhone starten; Pfeil und Entfernung der nächsten Abbiegung im Virtual Cockpit und im HUD. Mit Apple Karten und Google Maps |
+| Abbiegehinweise | Zielführung auf dem iPhone starten; Pfeil und Entfernung der nächsten Abbiegung im Virtual Cockpit und im HUD. Der Abbiegepfeil erscheint ab 1000 m, auf der Autobahn ab 2000 m, vorher steht dort „geradeaus“. Mit Apple Karten und Google Maps |
 | Zeiger | mit dem Finger über die Touch-Fläche des Drehreglers; geklickt wird mit **Druck auf den Drehregler**, nicht durch Antippen |
 | Zoomen und Schieben in CarPlay | zwei Finger auf der Touch-Fläche |
 | Tasten 1–8 | öffnen die hinterlegte App, solange CarPlay auf dem Bildschirm ist. Sonst behalten sie ihre Audi-Funktion |

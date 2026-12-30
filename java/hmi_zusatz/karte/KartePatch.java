@@ -53,7 +53,7 @@ public final class KartePatch {
         x.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "de/wcp/karte/Pfeil", "naechster", "(" + st + ")I", false)); x.instructions.add(new InsnNode(Opcodes.IRETURN));
         x = m(b, "keepTurnSteady", "(" + st + "I)I");                 /* gefahrene Abbiegung nicht 8 s weiter zeigen */
         leer(x); x.instructions.add(new VarInsnNode(Opcodes.ILOAD, 2)); x.instructions.add(new InsnNode(Opcodes.IRETURN));
-        /* update(): "nah = Ankunft oder Entfernung <= 1500/3000 m, sonst alter Stand" wird immer wahr. Muster:
+        /* update(): "nah = Ankunft oder Entfernung <= 1500/3000 m, sonst alter Stand" kommt jetzt aus Pfeil.nah. Muster:
          * IF_ICMPGT F; GOTO T; aload0; getfield inApproachZone; IFEQ F; T: iconst_1; GOTO E; F: iconst_0; E: istore */
         int treffer = 0;
         MethodNode u2 = m(b, "update", "(" + st + ")Z");
@@ -63,7 +63,19 @@ public final class KartePatch {
             for (int i = 0; i < 8; i++) { do r = r.getNext(); while (r != null && r.getOpcode() < 0); f[i] = r; if (r == null) break; }
             if (f[7] == null || f[0].getOpcode() != Opcodes.GOTO || f[2].getOpcode() != Opcodes.GETFIELD || !((FieldInsnNode) f[2]).name.equals("inApproachZone")
                 || f[3].getOpcode() != Opcodes.IFEQ || f[4].getOpcode() != Opcodes.ICONST_1 || f[6].getOpcode() != Opcodes.ICONST_0 || f[7].getOpcode() != Opcodes.ISTORE) continue;
-            u2.instructions.set(f[6], new InsnNode(Opcodes.ICONST_1)); treffer++;
+            int entf = ((VarInsnNode) q.getPrevious().getPrevious()).var, stelle = -1, typ = -1;
+            for (AbstractInsnNode w = u2.instructions.getFirst(); w != q; w = w.getNext()) {
+                if (!(w instanceof MethodInsnNode)) continue;
+                String n = ((MethodInsnNode) w).name;
+                if (n.equals("keepArrivalHonest")) stelle = ((VarInsnNode) w.getNext()).var;
+                if (n.equals("isValidType") && typ < 0) typ = ((VarInsnNode) w.getPrevious()).var;
+            }
+            if (stelle < 0 || typ < 0) throw new Error("Variablen in update nicht gefunden");
+            k = new InsnList(); k.add(new InsnNode(Opcodes.POP)); k.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            for (int i : new int[]{stelle, entf, typ}) k.add(new VarInsnNode(Opcodes.ILOAD, i));
+            k.add(new VarInsnNode(Opcodes.ALOAD, 0)); k.add(new FieldInsnNode(Opcodes.GETFIELD, "com/mhi2/carplay/rgd/BAPBridge", "inApproachZone", "Z"));
+            k.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "de/wcp/karte/Pfeil", "nah", "(" + st + "IIIZ)Z", false));
+            u2.instructions.insertBefore(f[7], k); treffer++;
         }
         if (treffer != 1) throw new Error("Muster in update " + treffer + "x gefunden");
         schreib(b, a[1]);

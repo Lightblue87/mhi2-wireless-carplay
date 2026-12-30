@@ -880,3 +880,8 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Protokoll nennt beim Wechsel, ob der Bildstrom noch da war und ob das Audi-Navi eine Route hat.
 - Nicht behoben: echte Unterbrechung des Bildstroms (Funk, neue Sitzung). Nicht am Geraet geprueft.
 - Vorherige Fassung: `arbeit/release/vor_ansicht/`.
+
+### Abbiegepfeil erst ab 1000 m (30.12.2026)
+- Rueckmeldung Mirko 09:56 Uhr mit Paket 30.12.2026: Der Abbiegepfeil kommt viele km vorher. Gewuenscht: 1000 m. Das war Punkt 1 der Pfeilkorrektur ("immer zeigen"); er ist zurueckgenommen, die Punkte 2, 3 und 5 bleiben.
+- `Pfeil.nah`: bis 1000 m, bei Autobahnstellen 2000 m, mit 100 m Spiel gegen Flackern. Fehlt die Entfernung noch, genuegt ein Abschnitt bis 1000 m, sonst geradeaus. Autobahn richtet sich nur noch nach der Art der Stelle, nicht mehr nach Abschnitten ueber 2 km Laenge. Ziele werden immer gezeigt.
+- PfeilTest erweitert, alles bestanden. Vorherige Fassung: `arbeit/release/vor_pfeil1000/`.

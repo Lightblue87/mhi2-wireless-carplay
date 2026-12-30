@@ -21,12 +21,14 @@ public class PfeilTest {
   static void fall(String was,String ist,String soll){ boolean ok=soll==null||ist.trim().equals(soll); System.out.println((ok?"ok     ":"ANDERS ")+was+": "+ist+(ok?"":"   erwartet "+soll)); if(!ok) schlecht++; } static int schlecht=0;
   public static void main(String[] a) throws Exception {
     neu(); String li=bild(500,0,new int[]{0,L,-90}).trim(); String re=bild(300,0,new int[]{1,R,90}).trim(); neu(); String ge=bild(200,0,new int[]{0,GERADE,0}).trim(); System.out.println("links="+li+" rechts="+re+" geradeaus="+ge);
-    neu(); fall("links in 5 km", bild(5000,0,new int[]{2,L,-90}), li); fall("  dann 1600 m", bild(1600,0,new int[]{2,L,-90}), li); fall("  dann 1400 m", bild(1400,0,new int[]{2,L,-90}), li);
+    neu(); String wt=bild(5000,0,new int[]{2,L,-90}).trim(); fall("links in 5 km: noch kein Pfeil", wt.equals(li)?li:"weiter", "weiter"); fall("  dann 1100 m", bild(1100,0,new int[]{2,L,-90}), wt); fall("  dann 1000 m", bild(1000,0,new int[]{2,L,-90}), li); fall("  schwankt auf 1050 m", bild(1050,0,new int[]{2,L,-90}), li); fall("  dann 400 m", bild(400,0,new int[]{2,L,-90}), li);
+    fall("  abgebogen, rechts in 6 km", bild(6000,0,new int[]{3,R,90}), wt); fall("  dann 900 m", bild(900,0,new int[]{3,R,90}), re);
+    neu(); bild(2500,0,new int[]{2,22,0}); String aw=letzter; fall("Autobahnausfahrt in 2500 m", aw, wt); bild(1900,0,new int[]{2,22,0}); fall("  dann 1900 m: Pfeil da", letzter.equals(aw)?"nein":"ja", "ja");
     neu(); fall("geradeaus in 200 m, danach links", bild(200,0,new int[]{3,GERADE,0},new int[]{4,L,-90}), ge); fall("  danach links an der Reihe", bild(900,0,new int[]{4,L,-90}), li);
     neu(); bild(20,0,new int[]{5,L,-90}); fall("nach dem Linksabbiegen: Strasse folgen in 3 km", bild(3000,0,new int[]{6,FOLGE,0}), null);  fall("  dann rechts", bild(800,0,new int[]{7,R,90}), re);
-    neu(); bild(100,0,new int[]{8,L,-90}); fall("neue Stelle, Entfernung kommt erst spaeter", bild(-1,0,new int[]{9,R,90}), re); fall("  Entfernung da", bild(700,0,new int[]{9,R,90}), re);
+    neu(); bild(100,0,new int[]{8,L,-90}); s.mDistance[9]=700; fall("neue Stelle, Entfernung kommt erst spaeter", bild(-1,0,new int[]{9,R,90}), re); fall("  Entfernung da", bild(700,0,new int[]{9,R,90}), re);
     neu(); bild(100,0,new int[]{10,L,-90}); String v=letzter; fall("erste Stelle noch ohne Angaben, zweite rechts", bild(400,0,new int[]{11,-1,-1},new int[]{12,R,90}), li); fall("  Angaben da: links", bild(390,0x8000,new int[]{11,L,-90},new int[]{12,R,90}), li);
-    neu(); fall("Kreisverkehr 2. Ausfahrt in 4 km", bild(4000,0,new int[]{13,29,0}), "P21/0"); fall("Ziel in 2 km", bild(2000,0,new int[]{14,12,0}), "P3/0");
+    neu(); fall("Kreisverkehr 2. Ausfahrt in 4 km", bild(4000,0,new int[]{13,29,0}), wt); fall("  dann 800 m", bild(800,0,new int[]{13,29,0}), "P21/0"); fall("Ziel in 2 km", bild(2000,0,new int[]{14,12,0}), "P3/0");
     System.out.println(schlecht==0?"PfeilTest: alles bestanden":"PfeilTest: "+schlecht+" anders"); System.exit(schlecht);
   }
 }
