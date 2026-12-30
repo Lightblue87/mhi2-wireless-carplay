@@ -860,3 +860,14 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Geprueft am Rechner: KlimaTest, TastenTest, Einbau, Aktualisieren, Rueckweg, alle Auswahlen, Startschutz, Status. Nicht am Geraet. Offen: Aussehen der Einparkanzeige zusammen mit Breitbild 1280x480, ob das Klimageraet ueberhaupt Daten liefert.
 - Vorherige Fassung: `arbeit/release/vor_pdc_klima/`.
 - Einbauprotokoll der Karte (nach dem 27.12.): eingestellt war `Breitbild: 1920x720 292x110`, nicht 1280x480. Einbau von Zeiger und Drehrichtung vollstaendig. Rueckmeldung zum runden Zeiger steht aus.
+
+### Navi-Pfeile korrigiert (30.12.2026)
+- Rueckmeldung Mirko 08:11 Uhr: Breitbild 1920x720 laeuft fluessig. Pfeile im VC und HUD unzuverlaessig: falscher Stand, verzoegert oder gar nicht. Kein Protokoll einer betroffenen Fahrt; Ursachen aus dem Code (rgd_hook.jar von top11r gegen Lukas aktuelle Fassung) und an nachgestellten Fahrten belegt.
+- 1: Der Abbiegepfeil kam erst ab 1500 m (Autobahn 3000 m), vorher immer "geradeaus". Bei Luka ist inzwischen "naechste Abbiegung immer zeigen" Vorgabe.
+- 2: Stand "geradeaus" oder ein Eintrag ohne Angaben vorn in der Liste, wurde der Pfeil der uebernaechsten Stelle mit der Entfernung der naechsten gezeigt. Jetzt gilt nur der erste Eintrag (`Pfeil.naechster`).
+- 3: Nach dem Abbiegen blieb der alte Pfeil bis zu 8 s stehen, wenn danach "Strasse folgen" kam (`keepTurnSteady`). Entfernt.
+- 4: Neue Stelle ohne sofortige Entfernung: kurz "geradeaus". Durch 1 mit behoben.
+- 5: karte.sh loescht `altscreen_intro`, wenn der Zeichner endet; die Datei sperrt sonst die Pfeile (nur im Code gesehen, nicht am Geraet).
+- Umsetzung: `BAPBridge` aus rgd_hook.jar per KartePatch in wcp_karte.jar. Test `karte/test/PfeilTest.java`: alte Fassung 5 Faelle falsch, neue alle richtig. Protokoll zeigt die Pfeile jetzt ueber die ganze Fahrt.
+- Bekannt, nicht geaendert: Nach einer Neuberechnung ohne neue Daten haelt Lukas Modul den letzten Pfeil ohne Zeitgrenze. Stillstand laenger als 30 s kurz vor dem Ziel beendet die Pfeile.
+- Vorherige Fassung: `arbeit/release/vor_pfeile/`.

@@ -27,6 +27,8 @@ while an; do
     R=""
     # Ohne Zeichner darf das Kombi nicht auf der leeren Kartenansicht stehen bleiben
     rm -f "$SHM/altscreen_live"
+    # Endet der Zeichner mitten im Begruessungsbild, wuerde dessen Merkdatei die Navi-Pfeile dauerhaft sperren
+    rm -f "$SHM/altscreen_intro"
     if [ "$rc" = 0 ]; then
         F=0; G=$((G+1))
         [ $((G%10)) = 0 ] && sleep 2

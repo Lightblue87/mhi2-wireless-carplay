@@ -34,7 +34,8 @@ Das Paket ergänzt eine bestehende M.I.B.-Karte; es richtet M.I.B. selbst nicht 
 | --- | --- |
 | Bild, Musik, Navi-Ansagen, Siri, Quellenwechsel (drahtlos) | am Auto bestätigt |
 | Selbststart ohne SD-Karte (Stufe 4) | am Auto bestätigt: startet mit der Korrektur aus Stufe 5 zuverlässig |
-| CarPlay-Karte im Virtual Cockpit, Abbiegehinweise im VC und HUD, Album-Cover, Tasten 1–8 (Stufe 5) | am Auto bestätigt |
+| CarPlay-Karte im Virtual Cockpit, Album-Cover, Tasten 1–8 (Stufe 5) | am Auto bestätigt |
+| Abbiegehinweise im VC und HUD (Stufe 5) | am Auto bestätigt, aber unzuverlässig; Korrektur noch nicht am Auto |
 | Zeiger über die Touch-Fläche (Stufe 5) | am Auto bestätigt, auch Zwei-Finger-Gesten |
 | Zoom mit dem Lenkradrädchen (Stufe 5) | am Auto bestätigt, mit der Korrektur zuverlässig |
 | Längere Wartezeit und bleibende Zustimmung (Stufe 5) | am Auto bestätigt |

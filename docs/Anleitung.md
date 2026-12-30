@@ -74,7 +74,7 @@ Mit den Zusätzen kommen dazu:
 | Karte im Virtual Cockpit | Navi-Ansicht wählen. Apple Karten oder Google Maps, je nachdem, was auf dem iPhone aktiv ist |
 | Karte zoomen | linkes Lenkradrädchen drehen. Falsche Richtung: in `tasten.conf` den Wert `zoom_umkehren` zwischen 1 und 0 wechseln (Abschnitt 6), danach MMI neu starten |
 | Zurück zur Audi-Karte | „CarPlay-Karte im VC“ im Menü abwählen; am Lenkrad geht das absichtlich nicht mehr |
-| Abbiegehinweise | Zielführung auf dem iPhone starten; Pfeil und Entfernung im Virtual Cockpit und im HUD. Mit Apple Karten und Google Maps |
+| Abbiegehinweise | Zielführung auf dem iPhone starten; Pfeil und Entfernung der nächsten Abbiegung im Virtual Cockpit und im HUD. Mit Apple Karten und Google Maps |
 | Zeiger | mit dem Finger über die Touch-Fläche des Drehreglers; geklickt wird mit **Druck auf den Drehregler**, nicht durch Antippen |
 | Zoomen und Schieben in CarPlay | zwei Finger auf der Touch-Fläche |
 | Tasten 1–8 | öffnen die hinterlegte App, solange CarPlay auf dem Bildschirm ist. Sonst behalten sie ihre Audi-Funktion |
@@ -109,7 +109,7 @@ Der Nachrüstbildschirm zieht das MMI-Bild in die Breite, dadurch wirkt CarPlay 
 passend breiteres Bild: Die Proportionen stimmen, es gibt eine App-Spalte mehr, und das Bild wirkt am Auto sichtbar schärfer. Der Zeiger
 wird passend schmaler gezeichnet und soll dadurch rund erscheinen.
 
-**Empfohlen ist 1280 × 480**, so ist es am Auto bestätigt. 1536 und 1920 sind dort nicht getestet und machen dem MMI mehr Arbeit. Mit dem
+**1280 × 480 und 1920 × 720 sind am Auto bestätigt**, 1920 läuft dort flüssig. 1536 ist nicht getestet. Ruckelt etwas, 1280 wählen. Mit dem
 originalen Audi-Bildschirm das Breitbild ausgeschaltet lassen.
 
 ## 6. Tasten 1–8 belegen
@@ -179,16 +179,16 @@ Die Rückwege sind im Prüfstand am Rechner getestet, der vollständige Ausbau a
 | Bild, Musik, Navi-Ansagen, Siri, Quellenwechsel | am Auto bestätigt |
 | Start von selbst, ohne SD-Karte und ohne Nachfrage | am Auto bestätigt, zuverlässig (26.12.2026) |
 | CarPlay-Karte im Virtual Cockpit (große und kleine Ansicht), Album-Cover, Tasten 1–8 | am Auto bestätigt (26.12.2026) |
-| Abbiegehinweise im MMI, Virtual Cockpit und HUD | am Auto bestätigt (26.12.2026) |
+| Abbiegehinweise im MMI, Virtual Cockpit und HUD | am Auto bestätigt, aber unzuverlässig; Korrektur vom 30.12.2026 noch nicht am Auto |
 | Zeiger und Zwei-Finger-Gesten auf der Touch-Fläche | am Auto bestätigt (26.12.2026) |
 | Zoom mit dem Lenkradrädchen | am Auto bestätigt, zuverlässig (26.12.2026) |
-| Breitbild 1280 × 480 auf einem Nachrüstbildschirm mit 1920×720 | am Auto bestätigt (26.12.2026) |
+| Breitbild 1280 × 480 und 1920 × 720 auf einem Nachrüstbildschirm mit 1920×720 | am Auto bestätigt (26. und 30.12.2026) |
 | Zusätze über das Menü einbauen, Bildgröße wählen | am Auto bestätigt (26.12.2026) |
 | Einparkanzeige neben CarPlay, Klimadaten mitlesen | am Rechner geprüft, noch nicht am Auto |
 | Runder Zeiger bei Breitbild | am Rechner geprüft, noch nicht am Auto |
 | Erster Einbau über das Menü (vier Schritte am Stück) | am Rechner geprüft; am Auto liefen die Schritte einzeln über Markierungen |
 | Einzelne Teile abwählen, Hauptschalter, alles entfernen | am Rechner geprüft, noch nicht am Auto |
-| Breitbild 1536 × 576 und 1920 × 720 | am Rechner geprüft, noch nicht am Auto |
+| Breitbild 1536 × 576 | am Rechner geprüft, noch nicht am Auto |
 | CarPlay per Kabel nach dem Einbau, zweites iPhone, Verhalten nach längerem Stehen | nicht getestet |
 
 ## 10. Anhang: Bedienung über Markierungsdateien

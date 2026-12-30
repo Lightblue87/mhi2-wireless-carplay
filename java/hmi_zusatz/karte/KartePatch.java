@@ -23,6 +23,7 @@ public final class KartePatch {
         if (r == null) throw new Error("fehlt: " + n + d);
         return r;
     }
+    static void leer(MethodNode x) { x.instructions.clear(); x.tryCatchBlocks.clear(); if (x.localVariables != null) x.localVariables.clear(); }
     static MethodInsnNode ruf(String n, String d) { return new MethodInsnNode(Opcodes.INVOKESTATIC, K, n, d, false); }
     public static void main(String[] a) throws Exception {
         ClassNode s = lies(a[0], S);
@@ -41,5 +42,26 @@ public final class KartePatch {
         for (int i = 1; i <= 5; i++) u.instructions.add(new VarInsnNode(Opcodes.ILOAD, i));
         u.instructions.add(ruf("massstab", "(" + B + "IZIIZ)V")); u.instructions.add(new InsnNode(Opcodes.RETURN));
         schreib(g, a[1]);
+        ClassNode b = lies(a[0], "com/mhi2/carplay/rgd/BAPBridge");
+        String st = "Lcom/mhi2/carplay/rgd/RouteGuidance$State;";
+        MethodNode x = m(b, "nextManeuverIndex", "(" + st + ")I");    /* nur der erste Eintrag gilt */
+        leer(x); x.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        x.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "de/wcp/karte/Pfeil", "naechster", "(" + st + ")I", false)); x.instructions.add(new InsnNode(Opcodes.IRETURN));
+        x = m(b, "keepTurnSteady", "(" + st + "I)I");                 /* gefahrene Abbiegung nicht 8 s weiter zeigen */
+        leer(x); x.instructions.add(new VarInsnNode(Opcodes.ILOAD, 2)); x.instructions.add(new InsnNode(Opcodes.IRETURN));
+        /* update(): "nah = Ankunft oder Entfernung <= 1500/3000 m, sonst alter Stand" wird immer wahr. Muster:
+         * IF_ICMPGT F; GOTO T; aload0; getfield inApproachZone; IFEQ F; T: iconst_1; GOTO E; F: iconst_0; E: istore */
+        int treffer = 0;
+        MethodNode u2 = m(b, "update", "(" + st + ")Z");
+        for (AbstractInsnNode q = u2.instructions.getFirst(); q != null; q = q.getNext()) {
+            if (q.getOpcode() != Opcodes.IF_ICMPGT) continue;
+            AbstractInsnNode[] f = new AbstractInsnNode[8]; AbstractInsnNode r = q;
+            for (int i = 0; i < 8; i++) { do r = r.getNext(); while (r != null && r.getOpcode() < 0); f[i] = r; if (r == null) break; }
+            if (f[7] == null || f[0].getOpcode() != Opcodes.GOTO || f[2].getOpcode() != Opcodes.GETFIELD || !((FieldInsnNode) f[2]).name.equals("inApproachZone")
+                || f[3].getOpcode() != Opcodes.IFEQ || f[4].getOpcode() != Opcodes.ICONST_1 || f[6].getOpcode() != Opcodes.ICONST_0 || f[7].getOpcode() != Opcodes.ISTORE) continue;
+            u2.instructions.set(f[6], new InsnNode(Opcodes.ICONST_1)); treffer++;
+        }
+        if (treffer != 1) throw new Error("Muster in update " + treffer + "x gefunden");
+        schreib(b, a[1]);
     }
 }

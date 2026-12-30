@@ -70,6 +70,9 @@ if [ -f "$TMPD/carplay_hook.log" ]; then
     say "--- Walze und Kartenansicht (ganzes Protokoll)"
     grep -e 'encoder: keyboard 4' -e 'key: keyboard 4' -e 'phone map' -e 'cluster context' -e 'Kombikarte' -e 'suggestUI' -e 'breitbild' "$TMPD/carplay_hook.log" > "$T.w" 2>/dev/null
     sauber "$T.w" 600
+    say "--- Navi-Pfeile (ganzes Protokoll)"
+    grep -e 'BAP maneuver descriptor' -e 'cluster: list' -e 'cluster: nothing' -e 'cluster: no-symbol' -e '\[RouteGuidance\]' -e 'no maneuver' -e 'intro' -e 'render window' "$TMPD/carplay_hook.log" > "$T.w" 2>/dev/null
+    sauber "$T.w" 600
     rm -f "$T.w"
 fi
 if [ -f "$SRC_DIR/stufe5/stufe5.sh" ] || [ -d "${ZM%/menue}" ]; then
