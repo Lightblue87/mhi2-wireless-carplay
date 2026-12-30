@@ -885,3 +885,10 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Rueckmeldung Mirko 09:56 Uhr mit Paket 30.12.2026: Der Abbiegepfeil kommt viele km vorher. Gewuenscht: 1000 m. Das war Punkt 1 der Pfeilkorrektur ("immer zeigen"); er ist zurueckgenommen, die Punkte 2, 3 und 5 bleiben.
 - `Pfeil.nah`: bis 1000 m, bei Autobahnstellen 2000 m, mit 100 m Spiel gegen Flackern. Fehlt die Entfernung noch, genuegt ein Abschnitt bis 1000 m, sonst geradeaus. Autobahn richtet sich nur noch nach der Art der Stelle, nicht mehr nach Abschnitten ueber 2 km Laenge. Ziele werden immer gezeigt.
 - PfeilTest erweitert, alles bestanden. Vorherige Fassung: `arbeit/release/vor_pfeil1000/`.
+
+### Abbiegepfeil nach Geschwindigkeit (30.12.2026, Paket 3)
+- Wunsch Mirko 10:04 Uhr. Bis 60 km/h ab 500 m, bis 100 km/h ab 1000 m, darueber ab 2000 m. Ausfahrten und Autobahnwechsel mindestens 1000 m (Stau). Ein erschienener Pfeil bleibt stehen, auch wenn das Auto langsamer wird. Ziel immer.
+- Quelle: `Tempo` meldet sich bei DSICarVehicleStates (Instanz 0) fuer Attribut 14 an, nur Zuhoeren, Start mit der ersten Zielfuehrung. Derselbe Weg lief am 27.12. in Stufe B2 der Diagnose im Auto; dort Geschwindigkeit gueltig mit 0 im Stand, Einheit 0. Werte in Fahrt sind noch nicht gemessen.
+- Rueckfall: Ohne Wert ueber 5 km/h oder ohne Meldung seit 60 s gilt 1000 m, Autobahnstellen 2000 m (Paket 2).
+- Protokoll (Kombikarte): Fahrzeugdienst gefunden, erste Fahrwerte, und zu jedem Pfeil Entfernung und Tempo.
+- `karte/test/TempoTest.java`, PfeilTest und AnsichtTest bestanden. Nicht am Geraet.
