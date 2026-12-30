@@ -94,6 +94,8 @@ Alle Zielpfade beginnen auf der obersten Ebene der SD-Karte. `installer/` selbst
 | `paket/stufe5/zusatz/karte.sh` | `mod/wcp/stufe5/zusatz/karte.sh` |
 | `paket/stufe5/zusatz/menue/alle_an.sh` | `mod/wcp/stufe5/zusatz/menue/alle_an.sh` |
 | `paket/stufe5/zusatz/menue/alle_aus.sh` | `mod/wcp/stufe5/zusatz/menue/alle_aus.sh` |
+| `paket/stufe5/zusatz/menue/ansicht_ergaenzend.sh` | `mod/wcp/stufe5/zusatz/menue/ansicht_ergaenzend.sh` |
+| `paket/stufe5/zusatz/menue/ansicht_gleich.sh` | `mod/wcp/stufe5/zusatz/menue/ansicht_gleich.sh` |
 | `paket/stufe5/zusatz/menue/auswahl.sh` | `mod/wcp/stufe5/zusatz/menue/auswahl.sh` |
 | `paket/stufe5/zusatz/menue/bericht.sh` | `mod/wcp/stufe5/zusatz/menue/bericht.sh` |
 | `paket/stufe5/zusatz/menue/bericht_leeren.sh` | `mod/wcp/stufe5/zusatz/menue/bericht_leeren.sh` |

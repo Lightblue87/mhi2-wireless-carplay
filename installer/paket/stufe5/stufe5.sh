@@ -66,6 +66,7 @@ lage() {
     if [ -f "$PERS/hmi_dauer" ]; then say "Freigabe der Zusaetze: gesetzt"; else say "Freigabe der Zusaetze: nicht gesetzt"; fi
     V=""; [ -f "$PERS/hmi_versuche" ] && IFS= read -r V < "$PERS/hmi_versuche"
     if [ -f "$PERS/karte_aus" ] || [ ! -f "$APP/altscreen_inject" ]; then say "CarPlay-Karte im Kombi: aus"; else say "CarPlay-Karte im Kombi: ein"; fi
+    if [ -f "$PERS/karte_gleich" ]; then say "Ansicht im Kombi: gleich wie im MMI"; else say "Ansicht im Kombi: ergaenzend"; fi
     say "Zaehler misslungener Starts: ${V:-keiner}"
     B=""; [ -f "$PERS/breitbild" ] && IFS= read -r B < "$PERS/breitbild"; say "Breitbild: ${B:-aus}"
     for t in pfeile zeiger tasten cover pdc klima; do [ -f "$PERS/aus_$t" ] && say "Abgewaehlt im Menue: $t"; done
@@ -147,7 +148,7 @@ if [ "$AKTION" = rueckweg ]; then
         rm -f "$Z/jars"/* "$Z/bin"/* "$Z/menue"/* "$Z"/* 2>/dev/null
         rmdir "$Z/jars" "$Z/bin" "$Z/menue" 2>/dev/null; rmdir "$Z" 2>/dev/null
     fi
-    rm -f "$PERS/hmi_versuche" "$PERS/hmi_bewaehrt" "$PERS/tasten.conf" "$PERS/karte_aus" "$PERS/breitbild" "$PERS/aus_pfeile" "$PERS/aus_zeiger" "$PERS/aus_tasten" "$PERS/aus_cover" "$PERS/aus_pdc" "$PERS/aus_klima" "$PERS/menue.esd" "$PERS/protokoll.txt" 2>/dev/null
+    rm -f "$PERS/hmi_versuche" "$PERS/hmi_bewaehrt" "$PERS/tasten.conf" "$PERS/karte_aus" "$PERS/karte_gleich" "$PERS/breitbild" "$PERS/aus_pfeile" "$PERS/aus_zeiger" "$PERS/aus_tasten" "$PERS/aus_cover" "$PERS/aus_pdc" "$PERS/aus_klima" "$PERS/menue.esd" "$PERS/protokoll.txt" 2>/dev/null
     sync
     [ -d "$Z" ] && say "Hinweis: $Z ist nicht leer und bleibt stehen (wird nicht mehr benutzt)."
     say ""; say "ZURUECKGESTELLT. Wirksam nach einem Neustart des MMI."

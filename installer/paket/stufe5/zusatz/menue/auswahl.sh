@@ -3,6 +3,7 @@
 #   zeigen            Stand anzeigen            schreiben        nur die Menueseite neu erzeugen
 #   um <teil>         Teil an- oder abwaehlen   alle_an / alle_aus
 #   bild <groesse>    aus, 1280, 1536 oder 1920
+#   ansicht <art>     gleich oder ergaenzend: was die CarPlay-Karte im VC zeigt
 # Aendert nur kleine Schalterdateien in /mnt/persist/carplay. Wirksam nach einem Neustart des MMI.
 trap '' 1 2
 PATH=/proc/boot:/sbin:/bin:/usr/bin:/usr/sbin:/mnt/app/armle/bin:/mnt/app/armle/usr/bin:${PATH:-}
@@ -11,7 +12,7 @@ Z=${Z:-/mnt/app/root/hmi-zusatz}
 PERS=${PERS:-/mnt/persist/carplay}
 M=$PERS/menue.esd
 TEILE="pfeile karte zeiger tasten cover pdc klima"
-PAKET="26.12.2026"
+PAKET="30.12.2026"
 PASST="MHI2_ER_AUG22_K3346 (MU1438)"
 R=${R:-}
 firmware() {
@@ -45,9 +46,12 @@ name() {
 haken() { if an "$1"; then H="[X]"; else H="[  ]"; fi; }
 bild() { B=aus; V=""; [ -f "$PERS/breitbild" ] && IFS= read -r V < "$PERS/breitbild"; case "$V" in 1280x480*) B=1280 ;; 1536x576*) B=1536 ;; 1920x720*) B=1920 ;; esac; }
 punkt() { if [ "$B" = "$1" ]; then H="(X)"; else H="(  )"; fi; }
+ansicht() { A=ergaenzend; [ -f "$PERS/karte_gleich" ] && A=gleich; }
+apunkt() { if [ "$A" = "$1" ]; then H="(X)"; else H="(  )"; fi; }
 zeigen() {
     if wcp; then echo "  [X] WIRELESS CARPLAY"; else echo "  [  ] WIRELESS CARPLAY (aus, die Zusaetze ruhen)"; fi
     for t in $TEILE; do haken $t; name $t; echo "  $H $N"; done
+    ansicht; if [ "$A" = gleich ]; then echo "  Karte im VC: gleiche Ansicht wie im MMI"; else echo "  Karte im VC: ergaenzend (Uebersicht oder Detail)"; fi
     bild; case "$B" in aus) echo "  [  ] Breitbild (Bildgroesse wie ab Werk)" ;; *) echo "  [X] Breitbild $B" ;; esac
 }
 text() { echo "keyValue"; echo "    value   String sys 0x00000000 0"; echo "    label   \"$1\""; echo "    poll    0"; echo ""; }
@@ -65,6 +69,11 @@ schreiben() {
         knopf um_carplay.sh "$H WIRELESS CARPLAY (Hauptschalter)"
         text "Zusaetze dazu:"
         for t in $TEILE; do haken $t; name $t; knopf "um_$t.sh" "$H $N"; done
+        text "________________________________________________________________"
+        text "Ansicht der CarPlay-Karte im VC:"
+        ansicht
+        apunkt ergaenzend; knopf ansicht_ergaenzend.sh "$H ergaenzend: MMI Detail = VC Uebersicht und umgekehrt"
+        apunkt gleich;     knopf ansicht_gleich.sh     "$H gleich: VC zeigt dieselbe Ansicht wie das MMI"
         text "________________________________________________________________"
         text "CarPlay-Bild fuer einen breiten Nachruestbildschirm (1920x720):"
         bild
@@ -129,6 +138,14 @@ case "${1:-zeigen}" in
         neuerstart; schluss ;;
     alle_an)  for t in $TEILE; do setze $t an; done;  neuerstart; schluss ;;
     alle_aus) for t in $TEILE; do setze $t aus; done; neuerstart; schluss ;;
+    ansicht)
+        case "${2:-}" in
+            gleich)     echo an 2>/dev/null > "$PERS/karte_gleich" ;;
+            ergaenzend) rm -f "$PERS/karte_gleich" 2>/dev/null ;;
+            *) echo "!! unbekannte Ansicht"; exit 1 ;;
+        esac
+        ansicht; [ "$A" = "$2" ] || FEHLER=1
+        schluss ;;
     bild)
         case "${2:-}" in
             aus)  rm -f "$PERS/breitbild" 2>/dev/null; [ ! -f "$PERS/breitbild" ] || FEHLER=1; schluss ;;

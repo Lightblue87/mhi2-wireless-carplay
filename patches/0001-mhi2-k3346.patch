@@ -323,7 +323,7 @@ index fbf1891..220c6f2 100644
  /* Configure the decoder-process endpoint (call once at init). */
  void altav_init(const char *host, int port);
 diff --git a/hook/altscreen/altscreen_hook.c b/hook/altscreen/altscreen_hook.c
-index c4413e4..70ff1a8 100755
+index c4413e4..cc6dcaf 100755
 --- a/hook/altscreen/altscreen_hook.c
 +++ b/hook/altscreen/altscreen_hook.c
 @@ -354,7 +354,11 @@ static int set_bool(void *d, const char *key, int val)
@@ -381,7 +381,24 @@ index c4413e4..70ff1a8 100755
  static int g_alt_cfg_timed_out = 0;
  
  static int alt_user_enable_get(void) { return __atomic_load_n(&g_alt_user_enable, __ATOMIC_ACQUIRE); }
-@@ -1428,9 +1460,17 @@ static void alt_on_server_info(void *session, void *info)
+@@ -1097,7 +1129,15 @@ static void alt_layout_set(int v)
+     if (v < ALT_LAYOUT_LEFT || v > ALT_LAYOUT_RIGHT) v = ALT_LAYOUT_RIGHT;
+     __atomic_store_n(&g_alt_layout, v, __ATOMIC_RELEASE);
+ }
+-static int alt_map_view_get(void) { return __atomic_load_n(&g_alt_map_view, __ATOMIC_ACQUIRE); }
++static int alt_map_view_get(void)
++{
++#ifdef CARPLAY_TARGET_MHI2_K3346
++    /* Auswahlmenue "gleiche Ansicht": carplay.env setzt es aus /mnt/persist/carplay/karte_gleich */
++    const char *g = getenv("CP_KARTE_GLEICH");
++    if (g && g[0] == '1' && g[1] == '\0') return ALT_MAP_VIEW_SYNCHRONIZED;
++#endif
++    return __atomic_load_n(&g_alt_map_view, __ATOMIC_ACQUIRE);
++}
+ static void alt_map_view_set(int v)
+ {
+     __atomic_store_n(&g_alt_map_view,
+@@ -1428,9 +1468,17 @@ static void alt_on_server_info(void *session, void *info)
  
  /* stock session struct offsets (bytes, MU1316 210.81) */
  #define OFF_SERVER          12    /* session+12  = server*                        */
@@ -400,7 +417,7 @@ index c4413e4..70ff1a8 100755
  #define ALT_STREAM_TYPE     111
  
  /* Exported stock function pointers (resolved lazily via RTLD_DEFAULT).
-@@ -2259,6 +2299,9 @@ static int alt_setup(void *session, void *streamDesc, void *responseParams)
+@@ -2259,6 +2307,9 @@ static int alt_setup(void *session, void *streamDesc, void *responseParams)
          use_legacy=0;
          LOG_INFO(LOG_MODULE,"paired stream 111: fresh authenticated key claimed");
      }
@@ -410,7 +427,7 @@ index c4413e4..70ff1a8 100755
  #endif
      if (use_legacy) {
          derive_aes((const uint8_t *)((char *)session + OFF_AESKEY), 16, (uint64_t)connID, key, iv);
-@@ -2470,6 +2513,50 @@ static void alt_log_phone_features(void *request)
+@@ -2470,6 +2521,50 @@ static void alt_log_phone_features(void *request)
               n, list, siri ? "PROPOSED" : "not proposed");
  }
  
@@ -461,7 +478,7 @@ index c4413e4..70ff1a8 100755
  /* SETUP seam (module def's on_setup_response).  The framework owns
   * AirPlayReceiverSessionSetup; stock handles 100/101/110 and skips 111, then we
   * negotiate altScreen and bring 111 up ourselves, appending its descriptor to
-@@ -2540,6 +2627,9 @@ static void alt_on_setup_response(hook_setup_ctx_t *setup)
+@@ -2540,6 +2635,9 @@ static void alt_on_setup_response(hook_setup_ctx_t *setup)
                          LOG_INFO(LOG_MODULE,
                                   "control SETUP: response enabledFeatures merged (existing count=%ld) + altScreen + viewAreas",
                                   curN);
@@ -471,7 +488,7 @@ index c4413e4..70ff1a8 100755
                      }
                      if (cf_rel) cf_rel(neg);
                  }
-@@ -2713,7 +2803,11 @@ enum {
+@@ -2713,7 +2811,11 @@ enum {
  };
  static volatile int g_alt_zone_mode = ALT_ZONE_FULLSCREEN;
  /* Java's confirmed RGI presentation (CMD_ALT_RGI); selects the Maps cluster URL. */
@@ -483,7 +500,7 @@ index c4413e4..70ff1a8 100755
  
  static int alt_zone_mode_get(void) { return __atomic_load_n(&g_alt_zone_mode, __ATOMIC_ACQUIRE); }
  static void alt_zone_mode_set(int mode) {
-@@ -3463,6 +3557,45 @@ static void alt_forward_failed(uint32_t gen, void *context)
+@@ -3463,6 +3565,45 @@ static void alt_forward_failed(uint32_t gen, void *context)
      if (!alt_qemu_capture_only()) alt_send_cluster_idr_raw(gen, "coordinated-recovery");
  }
  
@@ -529,7 +546,7 @@ index c4413e4..70ff1a8 100755
  static void altscreen_init(void)
  {
      g_forward_available = altav_async_start(alt_forward_failed, NULL) == 0;
-@@ -3472,11 +3605,18 @@ static void altscreen_init(void)
+@@ -3472,11 +3613,18 @@ static void altscreen_init(void)
      bus_on(CMD_ALT_ZONE, zone_on_cmd, NULL);
      bus_on(CMD_ALT_RGI, rgi_on_cmd, NULL);
      bus_on(CMD_ALT_CFG, cfg_on_cmd, NULL);

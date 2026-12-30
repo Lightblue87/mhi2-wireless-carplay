@@ -103,6 +103,15 @@ die Firmware des eigenen Geräts mit „passt“ oder „PASST NICHT“.
 
 Die Meldung zeigt den neuen Stand sofort. Die Haken auf der Seite stimmen erst, wenn das grüne Menü neu geöffnet wurde.
 
+### Ansicht der CarPlay-Karte im Virtual Cockpit
+
+| Auswahl | Wirkung |
+|---|---|
+| ergänzend (Vorgabe) | zeigt das MMI die Detailansicht, zeigt das VC die Übersicht, und umgekehrt |
+| gleich | das VC zeigt dieselbe Ansicht wie das MMI |
+
+Wirksam nach einem Neustart des MMI. Ob das iPhone die gleiche Ansicht in jeder Karten-App übernimmt, muss am Auto geprüft werden.
+
 ### Breitbild für einen Nachrüstbildschirm mit 1920×720
 
 Der Nachrüstbildschirm zieht das MMI-Bild in die Breite, dadurch wirkt CarPlay ab Werk verzerrt. Mit Breitbild liefert das iPhone ein
@@ -160,6 +169,7 @@ STATUS und ein Protokoll gibt es auch auf `carplay_drahtlos_karte`; dieses Proto
 | CarPlay ist auf dem Nachrüstbildschirm in die Breite gezogen | Breitbild 1280 × 480 wählen (Abschnitt 5) |
 | iPhone öffnet eine Anmeldeseite für das WLAN | Seite schließen, das WLAN aber nicht trennen |
 | Karte im Virtual Cockpit ruckelt oder stört CarPlay | „CarPlay-Karte im VC“ abwählen |
+| Virtual Cockpit springt auf die Audi-Karte zurück | aktuelle Fassung einbauen; kommt es wieder vor, gleich danach ein Protokoll erstellen |
 | Skript meldet „!!“ oder „ABBRUCH“ | nichts wiederholen, Meldung fotografieren, Protokoll auf der Karte ansehen |
 
 ## 8. Ausschalten und ausbauen
@@ -186,6 +196,8 @@ Die Rückwege sind im Prüfstand am Rechner getestet, der vollständige Ausbau a
 | Zusätze über das Menü einbauen, Bildgröße wählen | am Auto bestätigt (26.12.2026) |
 | Einparkanzeige neben CarPlay, Klimadaten mitlesen | am Rechner geprüft, noch nicht am Auto |
 | Runder Zeiger bei Breitbild | am Rechner geprüft, noch nicht am Auto |
+| Gleiche Kartenansicht in MMI und VC, wählbar | am Rechner geprüft, noch nicht am Auto |
+| VC springt nicht mehr zum Audi-Navi zurück | am Rechner geprüft, noch nicht am Auto |
 | Erster Einbau über das Menü (vier Schritte am Stück) | am Rechner geprüft; am Auto liefen die Schritte einzeln über Markierungen |
 | Einzelne Teile abwählen, Hauptschalter, alles entfernen | am Rechner geprüft, noch nicht am Auto |
 | Breitbild 1536 × 576 | am Rechner geprüft, noch nicht am Auto |

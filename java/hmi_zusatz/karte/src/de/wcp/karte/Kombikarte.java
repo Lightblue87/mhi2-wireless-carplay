@@ -33,6 +33,7 @@ public final class Kombikarte {
 
     private static volatile int antworten;
     private static volatile int letzteSicht = -1;
+    private static volatile int letzteRoute = -1;
 
     private static boolean bekannt;
     private static int a, c, d;
@@ -45,6 +46,24 @@ public final class Kombikarte {
         return sichtbar;
     }
 
+    /* aus ScreenModule.stockGuiding: "Audi fuehrt" gilt nur, wenn das Audi-Navi eine Route hat. Sonst haelt das
+     * noch offene Pfeilfeld im Kombi nach dem Ende der CarPlay-Hinweise die Karte 5 s spaeter fuer Audis Karte. */
+    public static boolean audiRoute() {
+        boolean ja;
+        try {
+            Navigation n = Navigation.getInstance();
+            ja = n != null && n.getRouteManager() != null && n.getRouteManager().getRoute() != null;
+        } catch (Throwable t) {
+            ja = true;                      /* unbekannt: wie bisher */
+        }
+        int w = ja ? 1 : 0;
+        if (w != letzteRoute) {
+            letzteRoute = w;
+            Log.i(TAG, "Audi-Navi hat eine Route: " + ja);
+        }
+        return ja;
+    }
+
     /* aus ScreenModule.markPhoneMapOnScreen */
     public static void anzeige(boolean an) {
         try {
@@ -54,7 +73,8 @@ public final class Kombikarte {
             }
             CombiBAPServiceNavi dienst = dienst();
             if (dienst != null) sendeMassstab(dienst);
-            Log.i(TAG, "Kartenansicht CarPlay=" + an + ", Massstab " + (an ? "aus" : "wie Audi") + (dienst == null ? " (kein Dienst)" : ""));
+            Log.i(TAG, "Kartenansicht CarPlay=" + an + ", Massstab " + (an ? "aus" : "wie Audi") + (dienst == null ? " (kein Dienst)" : "")
+                + (an ? "" : ", Bildstrom " + (new File("/dev/shmem/altscreen_live").exists() ? "da" : "weg")));
         } catch (Throwable t) {
             Log.w(TAG, "anzeige: " + t);
         }

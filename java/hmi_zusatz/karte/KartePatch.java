@@ -34,6 +34,10 @@ public final class KartePatch {
         m(s, "markPhoneMapOnScreen", "(Z)V").instructions.insert(k);
         MethodNode z = m(s, "onRollerZoom", "(I)V");    /* zaehlte den Zoom der Audi-Karte; ersetzt durch Kombikarte */
         z.instructions.clear(); z.tryCatchBlocks.clear(); if (z.localVariables != null) z.localVariables.clear(); z.instructions.add(new InsnNode(Opcodes.RETURN));
+        LabelNode weiter = new LabelNode();             /* stockGuiding: ohne Audi-Route immer falsch */
+        k = new InsnList(); k.add(ruf("audiRoute", "()Z")); k.add(new JumpInsnNode(Opcodes.IFNE, weiter));
+        k.add(new InsnNode(Opcodes.ICONST_0)); k.add(new InsnNode(Opcodes.IRETURN)); k.add(weiter);
+        m(s, "stockGuiding", "()Z").instructions.insert(k);
         schreib(s, a[1]);
         ClassNode g = lies(a[0], G);
         MethodNode u = m(g, "updateMapScale", "(IZIIZ)V");

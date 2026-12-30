@@ -60,7 +60,7 @@ else
     else hin "werden erst mit dem naechsten Neustart geladen"; fi
     if [ -f "$TMPD/wcp_hmi_bereit" ] && [ ! -f "$TMPD/wcp_hmi_gesperrt" ] && [ ! -f "$TMPD/wcp_neustart" ]; then
         if teil aus_pfeile; then if laeuft maneuver_render; then ok "Abbiegehinweise bereit"; else auf "Abbiegehinweise: Zeichenprogramm laeuft nicht"; fi; else hin "Abbiegehinweise abgewaehlt"; fi
-        if teil karte_aus && teil aus_pfeile; then if laeuft altscreen_render; then ok "Karte im VC bereit"; else auf "Karte im VC: Zeichenprogramm laeuft nicht"; fi; else hin "Karte im VC abgewaehlt"; fi
+        if teil karte_aus && teil aus_pfeile; then if laeuft altscreen_render; then if teil karte_gleich; then ok "Karte im VC bereit (ergaenzende Ansicht)"; else ok "Karte im VC bereit (gleiche Ansicht wie im MMI)"; fi; else auf "Karte im VC: Zeichenprogramm laeuft nicht"; fi; else hin "Karte im VC abgewaehlt"; fi
         if teil aus_zeiger; then if laeuft cursor_render; then ok "Zeiger bereit"; else auf "Zeiger: Zeichenprogramm laeuft nicht"; fi; else hin "Zeiger abgewaehlt"; fi
     fi
     if teil aus_tasten; then ok "Tasten 1-8 angewaehlt"; else hin "Tasten 1-8 abgewaehlt"; fi

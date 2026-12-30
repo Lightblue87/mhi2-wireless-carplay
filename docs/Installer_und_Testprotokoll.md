@@ -871,3 +871,12 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Umsetzung: `BAPBridge` aus rgd_hook.jar per KartePatch in wcp_karte.jar. Test `karte/test/PfeilTest.java`: alte Fassung 5 Faelle falsch, neue alle richtig. Protokoll zeigt die Pfeile jetzt ueber die ganze Fahrt.
 - Bekannt, nicht geaendert: Nach einer Neuberechnung ohne neue Daten haelt Lukas Modul den letzten Pfeil ohne Zeitgrenze. Stillstand laenger als 30 s kurz vor dem Ziel beendet die Pfeile.
 - Vorherige Fassung: `arbeit/release/vor_pfeile/`.
+
+### Gleiche Ansicht im VC und Ruecksprung zum Audi-Navi (30.12.2026)
+- Meldung Mirko 09:11 Uhr: MMI und VC zeigen immer gegensaetzliche Ansichten; das VC springt ab und zu zum Audi-Navi.
+- Ansicht: Lukas Hook kennt "synchronized" (ohne `showsInstruments`), bei uns fehlte der Schalter. Neu: Menue, `/mnt/persist/carplay/karte_gleich`, `carplay.env` -> `CP_KARTE_GLEICH`, `alt_map_view_get()`. Vorgabe bleibt ergaenzend.
+- Ruecksprung, Ursache 1: altscreen_render (top11r) loescht `altscreen_live`, wenn 15 s kein Bild kommt ("no picture in ... cluster given back"). Dass iOS bei stehender Karte nichts schickt, ist eine Annahme. Im Programm belegt, in keinem Protokoll gesehen. Private Aenderung einer Konstante: 294912 ms (`arbeit/karte_zeichner/patch.py`, nicht im Repo, nicht weitergeben). Bei Verbindungsende gilt weiter sofort "sender gone".
+- Ursache 2: `ScreenModule.stockGuiding()` hielt ein offenes Pfeilfeld ohne CarPlay-Hinweise nach 5 s fuer Audi-Zielfuehrung. Jetzt nur mit vorhandener Audi-Route (`Kombikarte.audiRoute`). Test `karte/test/AnsichtTest.java`: alt true, neu false.
+- Protokoll nennt beim Wechsel, ob der Bildstrom noch da war und ob das Audi-Navi eine Route hat.
+- Nicht behoben: echte Unterbrechung des Bildstroms (Funk, neue Sitzung). Nicht am Geraet geprueft.
+- Vorherige Fassung: `arbeit/release/vor_ansicht/`.

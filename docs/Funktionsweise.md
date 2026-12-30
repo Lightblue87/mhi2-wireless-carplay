@@ -37,8 +37,14 @@ Technischer Überblick, Stand 26.12.2026. Einzelheiten und Messungen: `Installer
 ### Auswahl
 
 `menue/auswahl.sh` schreibt die Seite nach `/mnt/persist/carplay/menue.esd`; das grüne Menü liest sie bei jedem Öffnen. Die Auswahl steht als
-kleine Dateien in `/mnt/persist/carplay/` (`aus_pfeile`, `aus_zeiger`, `aus_tasten`, `aus_cover`, `karte_aus`, `breitbild`) und gilt ab dem
+kleine Dateien in `/mnt/persist/carplay/` (`aus_pfeile`, `aus_zeiger`, `aus_tasten`, `aus_cover`, `karte_aus`, `karte_gleich`, `breitbild`) und gilt ab dem
 nächsten Start. `hmi_jars.sh` lädt nur die Jars der angewählten Teile.
+
+### Ansicht der Karte im Virtual Cockpit
+
+Das Modul meldet das VC dem iPhone als zweiten Bildschirm. Mit der Eigenschaft `showsInstruments` zeigt iOS dort die ergänzende Ansicht, ohne sie dieselbe wie auf dem Hauptbildschirm. `karte_gleich` lässt die Eigenschaft weg (`CP_KARTE_GLEICH` aus `carplay.env`).
+
+Die Karte bleibt im VC, solange die Verbindung steht. Ohne neues Bild gibt das Zeichenprogramm das VC erst nach knapp 5 Minuten an Audi zurück. Als Audi-Zielführung zählt nur eine wirklich vorhandene Route im Audi-Navi.
 
 ### Breitbild
 
