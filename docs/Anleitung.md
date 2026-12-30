@@ -79,6 +79,7 @@ Mit den Zusätzen kommen dazu:
 | Zoomen und Schieben in CarPlay | zwei Finger auf der Touch-Fläche |
 | Tasten 1–8 | öffnen die hinterlegte App, solange CarPlay auf dem Bildschirm ist. Sonst behalten sie ihre Audi-Funktion |
 | Album-Cover | erscheint bei der Wiedergabe im Virtual Cockpit |
+| Einparkanzeige (PDC) | erscheint rechts neben CarPlay statt darüber. Solange sie offen ist, bedient der Drehregler die Einparkanzeige. Rückwärtsgang und Kamera nutzen weiter den ganzen Bildschirm |
 
 ## 5. Teile an- und abwählen, Bildgröße
 
@@ -93,6 +94,8 @@ die Firmware des eigenen Geräts mit „passt“ oder „PASST NICHT“.
 | Zeiger und Gesten über die Touch-Fläche | |
 | CarPlay-Apps auf den Tasten 1–8 | |
 | Album-Cover im VC | |
+| Einparkanzeige (PDC) neben CarPlay | abgewählt: Verhalten wie ab Werk |
+| Klimadaten mitlesen, nur für das Protokoll | schreibt auf, welche Klimadaten das Auto liefert; schaltet nichts. Nach der Auswertung abwählbar |
 | CarPlay-Bild für einen breiten Nachrüstbildschirm | aus, 1280 × 480, 1536 × 576 oder 1920 × 720 |
 
 1. Eintrag drücken und die Meldung **„GESPEICHERT“** abwarten, dann mit Back zurück.
@@ -181,6 +184,7 @@ Die Rückwege sind im Prüfstand am Rechner getestet, der vollständige Ausbau a
 | Zoom mit dem Lenkradrädchen | am Auto bestätigt, zuverlässig (26.12.2026) |
 | Breitbild 1280 × 480 auf einem Nachrüstbildschirm mit 1920×720 | am Auto bestätigt (26.12.2026) |
 | Zusätze über das Menü einbauen, Bildgröße wählen | am Auto bestätigt (26.12.2026) |
+| Einparkanzeige neben CarPlay, Klimadaten mitlesen | am Rechner geprüft, noch nicht am Auto |
 | Runder Zeiger bei Breitbild | am Rechner geprüft, noch nicht am Auto |
 | Erster Einbau über das Menü (vier Schritte am Stück) | am Rechner geprüft; am Auto liefen die Schritte einzeln über Markierungen |
 | Einzelne Teile abwählen, Hauptschalter, alles entfernen | am Rechner geprüft, noch nicht am Auto |

@@ -151,12 +151,24 @@ public final class Tasten implements CarplayHook {
                             }
                         }
                     }
+                    klima(fw);
                 }
             }, "wcp-lebenszeichen");
             t.setDaemon(true);
             t.start();
         } catch (Throwable x) {
             log("Lebenszeichen: " + x);
+        }
+    }
+
+    /* Klimadaten mitlesen: nur wenn wcp_klima.jar geladen ist (Auswahlmenue), und erst nach dem Lebenszeichen. */
+    static void klima(IFrameworkAccess fw) {
+        try {
+            Class.forName("de.wcp.klima.Klima").getMethod("start", new Class[]{IFrameworkAccess.class}).invoke(null, new Object[]{fw});
+        } catch (ClassNotFoundException x) {
+            /* abgewaehlt */
+        } catch (Throwable x) {
+            log("Klima: " + x);
         }
     }
 

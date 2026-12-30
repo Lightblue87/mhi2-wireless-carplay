@@ -33,6 +33,6 @@ public class TastenTest {
     File aus=File.createTempFile("aus","tasten"); Tasten.aus=aus.getPath(); conf("1=com.apple.Maps\nueberall=1\n"); pruef("abgewaehlt -> Audi", !Tasten.taste(0)); aus.delete(); pruef("wieder gewaehlt", Tasten.taste(0));
     Tasten.conf="/gibt/es/nicht"; pruef("ohne Datei -> Audi", !Tasten.taste(0));
     conf("1=com.apple.Maps\n"); t.stop(c); pruef("nach Ende -> Audi", !Tasten.taste(0));
-    Tasten.takt=60; Tasten.zeichen="/tmp/s5/zeichen"; File z=new File(Tasten.zeichen); z.delete(); wirf=true; Tasten.oberflaeche((de.audi.atip.base.IFrameworkAccess)c.fw); Thread.sleep(900); pruef("keine Oberflaeche -> kein Zeichen", !z.exists()); wirf=false; Thread.sleep(150); pruef("noch nicht nach kurzer Zeit", !z.exists()); Thread.sleep(700); pruef("Oberflaeche da -> Zeichen", z.exists());
+    Tasten.takt=60; Tasten.zeichen="/tmp/s5/zeichen"; File z=new File(Tasten.zeichen); z.getParentFile().mkdirs(); z.delete(); wirf=true; Tasten.oberflaeche((de.audi.atip.base.IFrameworkAccess)c.fw); Thread.sleep(900); pruef("keine Oberflaeche -> kein Zeichen", !z.exists()); wirf=false; Thread.sleep(150); pruef("noch nicht nach kurzer Zeit", !z.exists()); Thread.sleep(700); pruef("Oberflaeche da -> Zeichen", z.exists());
     System.out.println("alle bestanden"); System.exit(0);
   } }

@@ -10,7 +10,7 @@ export PATH
 Z=${Z:-/mnt/app/root/hmi-zusatz}
 PERS=${PERS:-/mnt/persist/carplay}
 M=$PERS/menue.esd
-TEILE="pfeile karte zeiger tasten cover"
+TEILE="pfeile karte zeiger tasten cover pdc klima"
 PAKET="26.12.2026"
 PASST="MHI2_ER_AUG22_K3346 (MU1438)"
 R=${R:-}
@@ -38,6 +38,8 @@ name() {
         zeiger) N="Zeiger und Gesten ueber die Touch-Flaeche" ;;
         tasten) N="CarPlay-Apps auf den Tasten 1-8" ;;
         cover)  N="Album-Cover im VC" ;;
+        pdc)    N="Einparkanzeige (PDC) neben CarPlay" ;;
+        klima)  N="Klimadaten mitlesen, nur fuer das Protokoll" ;;
     esac
 }
 haken() { if an "$1"; then H="[X]"; else H="[  ]"; fi; }

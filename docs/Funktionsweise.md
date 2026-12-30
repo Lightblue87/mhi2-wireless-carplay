@@ -28,6 +28,8 @@ Technischer Überblick, Stand 26.12.2026. Einzelheiten und Messungen: `Installer
 | `coverart_hook.jar` | Album-Cover | top11r |
 | `carplay_hooks.jar` | Verteiler für Tasten und Touch-Fläche, um die Stationstasten ergänzt | top11r / eigen |
 | `wcp_tasten.jar` | Tasten 1–8 (`java/hmi_zusatz/`) | eigen, ändert `PresetManager` |
+| `pdc_hook.jar` | Einparkanzeige neben CarPlay | top11r (nach Luka), unverändert |
+| `wcp_klima.jar` | liest Klimadaten mit, `/tmp/wcp_klima.log` (`java/hmi_zusatz/klima/`); ohne Schaltbefehle | eigen |
 | `wcp_frist.jar` | Wartezeiten und Zustimmung (`java/hmi_zusatz/frist.py`) | eigen, ändert Zahlenwerte in drei Audi-Klassen |
 | `wcp_bus.jar` | gemeinsame Klassen für die Verbindung zum Modul, damit jeder Teil einzeln abwählbar ist | aus top11r |
 | `menue/` | Seite `carplay_drahtlos`: Auswahl, Status, Protokoll | eigen |

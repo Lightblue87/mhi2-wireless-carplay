@@ -853,3 +853,10 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - STATUS meldete direkt nach dem Einbau drei Zeichenprogramme als Fehler (sie werden beim Einbau beendet). Jetzt Merker `/tmp/wcp_neustart` bis zum Neustart.
 - Rueckmeldung Mirko 19:55 Uhr: Selbststart jetzt zuverlaessig, Zoom mit der Walze zuverlaessig, Breitbild funktioniert. Ohne Protokoll, nur nach Augenschein. Noch offen: runder Zeiger, die Groessen 1536 und 1920, langes Stehen, Kabel, zweites iPhone.
 - Rueckmeldung Mirko 27.12.2026: Drehrichtung beim Kartenzoom war falsch herum. `zoom_umkehren=1` ist jetzt Vorgabe in tasten.conf (gilt nach Neustart, wirkt auf BAP-Auftrag und Walze).
+
+### PDC neben CarPlay und Klimadaten mitlesen (30.12.2026)
+- `pdc_hook.jar` unveraendert von top11r, neuer Teil `pdc` (Schalter `aus_pdc`). Geprueft: 0 offene Verweise gegen MU1438, keine Klasse doppelt mit unseren Jars, mitgelieferte Tests bestanden (auch die Gegenprobe). `CarPlaySession` fragt nur nach dem aktiven CarPlay-Geraet, drahtlos oder Kabel ist egal. Protokoll `/tmp/pdc_hook.log`.
+- `wcp_klima.jar` (eigen, `arbeit/java/hmi_zusatz/klima/`), Teil `klima` (`aus_klima`): meldet sich als Zuhoerer bei DSICarAirCondition an, Start erst nach dem Lebenszeichen der Oberflaeche aus `Tasten.klima()`. Jede Aenderung einmal nach `/tmp/wcp_klima.log`, hoechstens 400 Zeilen. Der Bau bricht ab, wenn eine Klasse einen setAircon-/showAircon-Aufruf enthielte. Attribute 92/93 (ViewOptions) sagen, was das Auto kann.
+- Geprueft am Rechner: KlimaTest, TastenTest, Einbau, Aktualisieren, Rueckweg, alle Auswahlen, Startschutz, Status. Nicht am Geraet. Offen: Aussehen der Einparkanzeige zusammen mit Breitbild 1280x480, ob das Klimageraet ueberhaupt Daten liefert.
+- Vorherige Fassung: `arbeit/release/vor_pdc_klima/`.
+- Einbauprotokoll der Karte (nach dem 27.12.): eingestellt war `Breitbild: 1920x720 292x110`, nicht 1280x480. Einbau von Zeiger und Drehrichtung vollstaendig. Rueckmeldung zum runden Zeiger steht aus.

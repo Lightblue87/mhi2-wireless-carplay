@@ -65,6 +65,8 @@ else
     fi
     if teil aus_tasten; then ok "Tasten 1-8 angewaehlt"; else hin "Tasten 1-8 abgewaehlt"; fi
     if teil aus_cover; then ok "Album-Cover angewaehlt"; else hin "Album-Cover abgewaehlt"; fi
+    if teil aus_pdc; then ok "Einparkanzeige neben CarPlay angewaehlt"; else hin "Einparkanzeige neben CarPlay abgewaehlt"; fi
+    if teil aus_klima; then if [ -f "$TMPD/wcp_klima.log" ]; then ok "Klimadaten werden mitgelesen"; else hin "Klimadaten: noch nichts gelesen"; fi; else hin "Klimadaten mitlesen abgewaehlt"; fi
     lies "$PERS/breitbild"; if [ -n "$V" ]; then hin "Breitbild ist an: ${V%% *}"; fi
 fi
 echo ""

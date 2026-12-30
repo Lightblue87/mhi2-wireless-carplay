@@ -68,7 +68,7 @@ lage() {
     if [ -f "$PERS/karte_aus" ] || [ ! -f "$APP/altscreen_inject" ]; then say "CarPlay-Karte im Kombi: aus"; else say "CarPlay-Karte im Kombi: ein"; fi
     say "Zaehler misslungener Starts: ${V:-keiner}"
     B=""; [ -f "$PERS/breitbild" ] && IFS= read -r B < "$PERS/breitbild"; say "Breitbild: ${B:-aus}"
-    for t in pfeile zeiger tasten cover; do [ -f "$PERS/aus_$t" ] && say "Abgewaehlt im Menue: $t"; done
+    for t in pfeile zeiger tasten cover pdc klima; do [ -f "$PERS/aus_$t" ] && say "Abgewaehlt im Menue: $t"; done
     if [ -f "$PERS/hmi_bewaehrt" ]; then say "Zusaetze schon erfolgreich gelaufen: ja"; else say "Zusaetze schon erfolgreich gelaufen: nein"; fi
     while read -r n g h; do
         case "$n" in zusatz/*) f=$Z/${n#zusatz/}
@@ -147,7 +147,7 @@ if [ "$AKTION" = rueckweg ]; then
         rm -f "$Z/jars"/* "$Z/bin"/* "$Z/menue"/* "$Z"/* 2>/dev/null
         rmdir "$Z/jars" "$Z/bin" "$Z/menue" 2>/dev/null; rmdir "$Z" 2>/dev/null
     fi
-    rm -f "$PERS/hmi_versuche" "$PERS/hmi_bewaehrt" "$PERS/tasten.conf" "$PERS/karte_aus" "$PERS/breitbild" "$PERS/aus_pfeile" "$PERS/aus_zeiger" "$PERS/aus_tasten" "$PERS/aus_cover" "$PERS/menue.esd" "$PERS/protokoll.txt" 2>/dev/null
+    rm -f "$PERS/hmi_versuche" "$PERS/hmi_bewaehrt" "$PERS/tasten.conf" "$PERS/karte_aus" "$PERS/breitbild" "$PERS/aus_pfeile" "$PERS/aus_zeiger" "$PERS/aus_tasten" "$PERS/aus_cover" "$PERS/aus_pdc" "$PERS/aus_klima" "$PERS/menue.esd" "$PERS/protokoll.txt" 2>/dev/null
     sync
     [ -d "$Z" ] && say "Hinweis: $Z ist nicht leer und bleibt stehen (wird nicht mehr benutzt)."
     say ""; say "ZURUECKGESTELLT. Wirksam nach einem Neustart des MMI."

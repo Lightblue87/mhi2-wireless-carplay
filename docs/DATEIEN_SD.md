@@ -83,10 +83,12 @@ Alle Zielpfade beginnen auf der obersten Ebene der SD-Karte. `installer/` selbst
 | `paket/stufe5/zusatz/jars.lst` | `mod/wcp/stufe5/zusatz/jars.lst` |
 | `paket/stufe5/zusatz/jars/carplay_hooks.jar` | `mod/wcp/stufe5/zusatz/jars/carplay_hooks.jar` |
 | `paket/stufe5/zusatz/jars/coverart_hook.jar` | `mod/wcp/stufe5/zusatz/jars/coverart_hook.jar` |
+| `paket/stufe5/zusatz/jars/pdc_hook.jar` | `mod/wcp/stufe5/zusatz/jars/pdc_hook.jar` |
 | `paket/stufe5/zusatz/jars/rgd_hook.jar` | `mod/wcp/stufe5/zusatz/jars/rgd_hook.jar` |
 | `paket/stufe5/zusatz/jars/touch_cursor.jar` | `mod/wcp/stufe5/zusatz/jars/touch_cursor.jar` |
 | `paket/stufe5/zusatz/jars/wcp_bus.jar` | `mod/wcp/stufe5/zusatz/jars/wcp_bus.jar` |
 | `paket/stufe5/zusatz/jars/wcp_frist.jar` | `mod/wcp/stufe5/zusatz/jars/wcp_frist.jar` |
+| `paket/stufe5/zusatz/jars/wcp_klima.jar` | `mod/wcp/stufe5/zusatz/jars/wcp_klima.jar` |
 | `paket/stufe5/zusatz/jars/wcp_karte.jar` | `mod/wcp/stufe5/zusatz/jars/wcp_karte.jar` |
 | `paket/stufe5/zusatz/jars/wcp_tasten.jar` | `mod/wcp/stufe5/zusatz/jars/wcp_tasten.jar` |
 | `paket/stufe5/zusatz/karte.sh` | `mod/wcp/stufe5/zusatz/karte.sh` |
@@ -105,7 +107,9 @@ Alle Zielpfade beginnen auf der obersten Ebene der SD-Karte. `installer/` selbst
 | `paket/stufe5/zusatz/menue/um_carplay.sh` | `mod/wcp/stufe5/zusatz/menue/um_carplay.sh` |
 | `paket/stufe5/zusatz/menue/um_cover.sh` | `mod/wcp/stufe5/zusatz/menue/um_cover.sh` |
 | `paket/stufe5/zusatz/menue/um_karte.sh` | `mod/wcp/stufe5/zusatz/menue/um_karte.sh` |
+| `paket/stufe5/zusatz/menue/um_klima.sh` | `mod/wcp/stufe5/zusatz/menue/um_klima.sh` |
 | `paket/stufe5/zusatz/menue/um_pfeile.sh` | `mod/wcp/stufe5/zusatz/menue/um_pfeile.sh` |
+| `paket/stufe5/zusatz/menue/um_pdc.sh` | `mod/wcp/stufe5/zusatz/menue/um_pdc.sh` |
 | `paket/stufe5/zusatz/menue/um_tasten.sh` | `mod/wcp/stufe5/zusatz/menue/um_tasten.sh` |
 | `paket/stufe5/zusatz/menue/um_zeiger.sh` | `mod/wcp/stufe5/zusatz/menue/um_zeiger.sh` |
 | `paket/stufe5/zusatz/menue/zeige_status.sh` | `mod/wcp/stufe5/zusatz/menue/zeige_status.sh` |

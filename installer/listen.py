@@ -12,8 +12,8 @@ def schreib(f,L):
 b=I+'stufe3b/'; schreib(b+'stufe3b.lst',[z(b+n,n) for n in ['hooks/'+x for x in sorted(os.listdir(b+'hooks'))]+['smartphone_integrator.original.json','smartphone_integrator.stufe3b.json','wcp_sum']])
 c=I+'stufe5/'
 shutil.copyfile(os.path.dirname(I[:-1])+'/mod/wcp/stufe4.sh',c+'zusatz/menue/protokoll.sh')   # dieselbe Fassung fuer das Geraet
-J=['wcp_karte.jar','rgd_hook.jar','touch_cursor.jar','carplay_hooks.jar','wcp_tasten.jar','coverart_hook.jar','wcp_frist.jar','wcp_bus.jar']
-T={'wcp_karte.jar':'pfeile','rgd_hook.jar':'pfeile','touch_cursor.jar':'zeiger','coverart_hook.jar':'cover'}   # Teil im Auswahlmenue
+J=['wcp_karte.jar','rgd_hook.jar','touch_cursor.jar','carplay_hooks.jar','wcp_tasten.jar','coverart_hook.jar','pdc_hook.jar','wcp_klima.jar','wcp_frist.jar','wcp_bus.jar']
+T={'wcp_karte.jar':'pfeile','rgd_hook.jar':'pfeile','touch_cursor.jar':'zeiger','coverart_hook.jar':'cover','pdc_hook.jar':'pdc','wcp_klima.jar':'klima'}   # Teil im Auswahlmenue
 assert sorted(J)==sorted(os.listdir(c+'zusatz/jars'))
 open(c+'zusatz/jars.lst','w').write(''.join(('%s %d %s'%(j,os.path.getsize(c+'zusatz/jars/'+j),T.get(j,''))).rstrip()+'\n' for j in J))
 N=['lsd.sh.stock','lsd.sh.wcp']+['zusatz/'+x for x in ['jars.lst','hmi_jars.sh','hmi_waechter.sh','karte.sh']]+['zusatz/menue/'+x for x in sorted(os.listdir(c+'zusatz/menue'))]+['zusatz/jars/'+j for j in J]+['zusatz/bin/'+x for x in sorted(os.listdir(c+'zusatz/bin'))]

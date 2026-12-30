@@ -84,6 +84,8 @@ if [ -f "$SRC_DIR/stufe5/stufe5.sh" ] || [ -d "${ZM%/menue}" ]; then
     sauber "$TMPD/carplay_hooks.log" 120
     sauber "$TMPD/touch_cursor.log" 120
     sauber "$TMPD/cursor_render.log" 80
+    sauber "$TMPD/pdc_hook.log" 80
+    sauber "$TMPD/wcp_klima.log" 200
     sauber "${SHM:-/dev/shmem}/rgd_render.log" 80
     sauber "${SHM:-/dev/shmem}/altscreen_render.log" 80
     say "--- Merkdateien der Karte ---"
