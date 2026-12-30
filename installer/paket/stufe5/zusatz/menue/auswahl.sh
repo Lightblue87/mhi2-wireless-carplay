@@ -12,7 +12,7 @@ Z=${Z:-/mnt/app/root/hmi-zusatz}
 PERS=${PERS:-/mnt/persist/carplay}
 M=$PERS/menue.esd
 TEILE="pfeile karte zeiger tasten cover pdc klima"
-PAKET="30.12.2026 (3)"
+PAKET="30.12.2026 (4)"
 PASST="MHI2_ER_AUG22_K3346 (MU1438)"
 R=${R:-}
 firmware() {

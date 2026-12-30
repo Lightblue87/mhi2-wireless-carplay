@@ -206,10 +206,46 @@ index 0000000..b7b109e
 +  "restartDelay": 3000
 +}
 diff --git a/hook/altscreen/altscreen_av.c b/hook/altscreen/altscreen_av.c
-index 192692f..1d3ce80 100644
+index 192692f..b26b688 100644
 --- a/hook/altscreen/altscreen_av.c
 +++ b/hook/altscreen/altscreen_av.c
-@@ -159,6 +159,10 @@ static int av_negotiate_locked(int fd, uint64_t transaction_deadline) {
+@@ -35,7 +35,17 @@ typedef char altav_send_flags_must_be_zero[(ALTAV_SEND_FLAGS == 0) ? 1 : -1];
+ /* Bounded per-record send stall.  Lowered from 8000: a receiver stuck here holds g_transport.lock,
+  * and a teardown/reap that joins it inherits this as latency on the RTSP path.  The
+  * renderer's OMX still starts within this window; a genuinely dead link now fails ~1 s. */
++#ifdef ALTAV_RENDER_K3346
++/* altscreen_render (K3346) beendet sich nach jeder Verbindung und startet neu: das Kombi zeigt dann Audis Karte
++ * und das Begruessungsbild. Darum bleibt die Verbindung bei neuer Codec-Beschreibung, Stau und neuem Strom
++ * bestehen; SPS/PPS gehen mit dem naechsten Schluesselbild mit. Das Oeffnen des Decoders dauert bis zu 1,7 s,
++ * so lange liest der Renderer nichts. */
++#define AV_SEND_STALL_LIMIT_MS 3000L
++#define AV_LINK(...) log_write(LOG_LEVEL_WARN, "altscreen", "alt-link: " __VA_ARGS__)
++#else
+ #define AV_SEND_STALL_LIMIT_MS 1000L
++#define AV_LINK(...) ((void)0)
++#endif
+ #define AV_CONNECT_TIMEOUT_MS 250
+ 
+ /* Lock order: transport.lock -> owner.lock or forward.lock; neither owner
+@@ -118,11 +128,17 @@ int altav_claim(uint32_t gen)
+      * is monotonic under alt_lock, so a later SETUP always has a higher gen; no wrap over a
+      * dio lifetime. */
+     if (gen > g_transport.owner_gen) {
++#ifdef ALTAV_RENDER_K3346
++        if (g_transport.fd >= 0)
++            AV_LINK("neuer Strom gen=%u, Verbindung bleibt", (unsigned)gen);
++        g_transport.need_config = 1;
++#else
+         if (g_transport.fd >= 0) {
+             close(g_transport.fd);
+             g_transport.fd = -1;
+         }
+         g_transport.need_config = 0;
++#endif
+         g_transport.io_epoch = 0;
+         alt_control_reset(&g_transport.control);
+         g_transport.config_len = 0;
+@@ -159,6 +175,10 @@ static int av_negotiate_locked(int fd, uint64_t transaction_deadline) {
      uint64_t now = alt_timing_now_us(), greeting_deadline;
      g_transport.wire_v2 = g_transport.status_supported = g_transport.ack_pending = 0;
      alt_control_reset(&g_transport.control);
@@ -220,7 +256,7 @@ index 192692f..1d3ce80 100644
      if (!now || now >= transaction_deadline)
          return 0;
      /* 250 ms, not 40: on 2026-10-09 the renderer's main thread was 27 ms late
-@@ -338,6 +342,25 @@ static int av_send_record_locked(const uint8_t *buf, uint32_t len, const alt_fra
+@@ -338,6 +358,25 @@ static int av_send_record_locked(const uint8_t *buf, uint32_t len, const alt_fra
      v[1].iov_len = len;
      return av_write_vectors_locked(v, deadline);
  }
@@ -246,7 +282,7 @@ index 192692f..1d3ce80 100644
  /* One deadline covers connect, greeting, config replay, header and body. */
  static int av_send_locked(const uint8_t *buf, uint32_t len, const alt_frame_meta_t *meta) {
      uint64_t now = alt_timing_now_us(), deadline;
-@@ -352,6 +375,12 @@ static int av_send_locked(const uint8_t *buf, uint32_t len, const alt_frame_meta
+@@ -352,6 +391,12 @@ static int av_send_locked(const uint8_t *buf, uint32_t len, const alt_frame_meta
      }
      if (g_transport.fd < 0)
          return -1;
@@ -259,7 +295,61 @@ index 192692f..1d3ce80 100644
      if (!meta) {
          g_transport.wire_v2 = 0;
          g_transport.status_supported = 0;
-@@ -665,6 +694,9 @@ static void av_request_recovery(uint32_t gen) {
+@@ -389,6 +434,7 @@ static int av_send_locked(const uint8_t *buf, uint32_t len, const alt_frame_meta
+         goto fail;
+     return opened;
+ fail:
++    AV_LINK("getrennt: Senden gescheitert (errno=%d, %u Byte)", errno, (unsigned)len);
+     close(g_transport.fd);
+     g_transport.fd = -1;
+     g_transport.need_config = 0;
+@@ -408,6 +454,13 @@ static void av_set_config(uint32_t gen, const uint8_t *annexb_cfg, uint32_t len)
+             int had_link = g_transport.fd >= 0;
+             memcpy(g_transport.config, annexb_cfg, len);
+             g_transport.config_len = len;
++#ifdef ALTAV_RENDER_K3346
++            g_transport.need_config = 1;
++            if (had_link) {
++                AV_LINK("neue Codec-Beschreibung (%u Byte), Verbindung bleibt", (unsigned)len);
++                had_link = 0;
++            }
++#endif
+             if (had_link) {
+                 close(g_transport.fd);
+                 g_transport.fd = -1;
+@@ -461,6 +514,7 @@ void altav_shutdown_if_owner(uint32_t gen)
+     pthread_mutex_lock(&g_transport.lock);
+     if (g_transport.owner_gen == gen) {
+         if (g_transport.fd >= 0) {
++            AV_LINK("getrennt: Strom gen=%u vom Telefon beendet", (unsigned)gen);
+             close(g_transport.fd);
+             g_transport.fd = -1;
+         }
+@@ -582,10 +636,14 @@ static void av_async_enable(int on) {
+ static void av_transport_reset(uint32_t gen) {
+     pthread_mutex_lock(&g_transport.lock);
+     if (gen == g_transport.owner_gen) {
++#ifdef ALTAV_RENDER_K3346
++        g_transport.need_config = 1;    /* der neue Abschnitt beginnt mit einem Schluesselbild */
++#else
+         if (g_transport.fd >= 0)
+             close(g_transport.fd);
+         g_transport.fd = -1;
+         g_transport.need_config = 0;
++#endif
+     }
+     pthread_mutex_unlock(&g_transport.lock);
+ }
+@@ -639,6 +697,8 @@ static void av_async_wait_locked(long ms) {
+ /* Queue mutex held. All failures join one episode, rather than resetting the
+  * keyframe budget whenever a fresh IDR fails. */
+ static void av_fail_locked(uint32_t gen, int transport) {
++    AV_LINK("Bildfolge unterbrochen (%s), warte auf Schluesselbild; Stau %u Bilder, %u Byte",
++            transport ? "Verbindung" : "Stau oder ungueltiges Bild", g_forward.count, (unsigned)g_forward.bytes);
+     ++g_forward.epoch;
+     g_forward.failure = gen;
+     g_forward.need_idr = 1;
+@@ -665,9 +725,18 @@ static void av_request_recovery(uint32_t gen) {
   * only EOF/error means loss. Silence is a valid static scene. */
  static void av_idle_tick(uint32_t gen, uint32_t epoch) {
      int lost = 0;
@@ -269,7 +359,16 @@ index 192692f..1d3ce80 100644
      unsigned messages = 0;
      pthread_mutex_lock(&g_transport.lock);
      if (gen == g_transport.owner_gen && g_transport.fd >= 0) {
-@@ -675,6 +707,18 @@ static void av_idle_tick(uint32_t gen, uint32_t epoch) {
++#ifdef ALTAV_RENDER_K3346
++        if (g_transport.io_epoch != epoch) {
++            g_transport.io_epoch = epoch;
++            g_transport.need_config = 1;
++        }
++#endif
+         if (g_transport.io_epoch != epoch) {
+             close(g_transport.fd);
+             g_transport.fd = -1;
+@@ -675,6 +744,18 @@ static void av_idle_tick(uint32_t gen, uint32_t epoch) {
          } else {
              struct pollfd p = {g_transport.fd, POLLIN, 0};
              int ready = poll(&p, 1, 0);
@@ -288,7 +387,15 @@ index 192692f..1d3ce80 100644
              if (ready > 0 && (p.revents & (POLLIN | POLLERR | POLLHUP | POLLNVAL))) {
                  while (messages < 8 && !lost) {
                      unsigned needed = alt_control_needed(&g_transport.control);
-@@ -739,6 +783,14 @@ static void av_idle_tick(uint32_t gen, uint32_t epoch) {
+@@ -726,6 +807,7 @@ static void av_idle_tick(uint32_t gen, uint32_t epoch) {
+             }
+         }
+         if (lost) {
++            AV_LINK("getrennt: Zeichenprogramm hat geschlossen");
+             close(g_transport.fd);
+             g_transport.fd = -1;
+             alt_control_reset(&g_transport.control);
+@@ -739,6 +821,14 @@ static void av_idle_tick(uint32_t gen, uint32_t epoch) {
              av_fail_locked(gen, 1);
          pthread_mutex_unlock(&g_forward.lock);
      }

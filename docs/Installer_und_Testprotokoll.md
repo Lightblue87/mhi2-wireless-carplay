@@ -892,3 +892,11 @@ Modul mit `hook/display/breitbild.c` (Export ScreenRegister, sonst gleiche Schni
 - Rueckfall: Ohne Wert ueber 5 km/h oder ohne Meldung seit 60 s gilt 1000 m, Autobahnstellen 2000 m (Paket 2).
 - Protokoll (Kombikarte): Fahrzeugdienst gefunden, erste Fahrwerte, und zu jedem Pfeil Entfernung und Tempo.
 - `karte/test/TempoTest.java`, PfeilTest und AnsichtTest bestanden. Nicht am Geraet.
+
+### VC-Karte springt am Anfang und im Stand (30.12.2026, Paket 4)
+- Rueckmeldung Mirko 14:09/14:10 Uhr mit Paket 1: gleiche Ansicht funktioniert. VC wechselt weiter ab und zu im Stand, am Anfang immer zwei- bis dreimal, dabei erscheint jedes Mal "CarPlay Navigation".
+- KORREKTUR: "Ursache 1" oben (15 s ohne Bild) war falsch. Die Grenze gilt nur, solange nach dem Verbinden noch kein Bild gezeigt wurde. Die Programmaenderung ist zurueckgenommen, `altscreen_render` ist wieder das Original von top11r.
+- Ursache: Das Begruessungsbild kommt bei jeder neuen Verbindung Modul -> Zeichenprogramm; dieses beendet sich nach jeder Verbindung. `altscreen_av.c` trennte bei neuer Codec-Beschreibung, Stau, ungueltigem Bild und neuem Strom (fuer Lukas Renderer unschaedlich). Passt zu lauf2/lauf3: erste Verbindung endet nach 39 bzw. 16 Bildern. Welcher der Faelle im Auto auftritt, ist nicht mitgeschnitten.
+- Aenderung (nur K3346): Verbindung bleibt bestehen, SPS/PPS gehen mit dem naechsten Schluesselbild. Sendegrenze 3 s statt 1 s, weil der Decoder bis 1,7 s zum Oeffnen braucht.
+- Beendet das iPhone den Strom selbst, startet das Zeichenprogramm weiterhin neu. Protokoll: Zeilen `alt-link` nennen jede Trennung mit Grund.
+- `tests_karte/linktest.c`: alt 5 von 6 Faellen mit unnoetiger Trennung, neu keiner. avtest unveraendert bestanden. Nicht am Geraet.

@@ -44,7 +44,7 @@ nächsten Start. `hmi_jars.sh` lädt nur die Jars der angewählten Teile.
 
 Das Modul meldet das VC dem iPhone als zweiten Bildschirm. Mit der Eigenschaft `showsInstruments` zeigt iOS dort die ergänzende Ansicht, ohne sie dieselbe wie auf dem Hauptbildschirm. `karte_gleich` lässt die Eigenschaft weg (`CP_KARTE_GLEICH` aus `carplay.env`).
 
-Die Karte bleibt im VC, solange die Verbindung steht. Ohne neues Bild gibt das Zeichenprogramm das VC erst nach knapp 5 Minuten an Audi zurück. Als Audi-Zielführung zählt nur eine wirklich vorhandene Route im Audi-Navi.
+Die Karte bleibt im VC, solange das Modul mit dem Zeichenprogramm verbunden ist. Das Modul hält diese Verbindung auch bei neuer Bildbeschreibung, Stau oder einem neuen Bildstrom. Endet sie, startet das Zeichenprogramm neu und zeigt wieder das Begrüßungsbild. Als Audi-Zielführung zählt nur eine wirklich vorhandene Route im Audi-Navi.
 
 ### Breitbild
 
